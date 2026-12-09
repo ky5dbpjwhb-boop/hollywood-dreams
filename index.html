@@ -2,12 +2,12 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Hollywood Dreams</title>
 <style>
   :root { --bg:#0b0b10; --card:rgba(10,10,16,.78); --gold:#f5c542; --text:#f4f1ea; --mut:#b9b4a6; --bad:#ff6b6b; --ok:#6bdc8b; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family:-apple-system,"Segoe UI",Roboto,sans-serif; }
+  html,body { position:fixed; inset:0; width:100%; overflow:hidden; overscroll-behavior:none; touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; margin:0; height:100%; background:var(--bg); color:var(--text); font-family:-apple-system,"Segoe UI",Roboto,sans-serif; }
   #game { position:relative; height:100dvh; max-width:520px; margin:0 auto; overflow:hidden; background:#000; }
   .bg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .25s; }
   .bg.on { opacity:1; }
@@ -36,23 +36,35 @@
   button small { display:block; color:var(--mut); font-size:11px; margin-top:2px; }
   #phoneBtn { position:absolute; right:14px; top:70px; z-index:3; width:44px; height:44px; border-radius:50%; font-size:20px; padding:0; border-color:var(--gold); }
   #badge { position:absolute; right:-2px; top:-2px; background:var(--bad); color:#fff; font-size:11px; min-width:18px; height:18px; border-radius:9px; display:none; align-items:center; justify-content:center; }
-  #phone { position:absolute; inset:auto 0 0 0; height:78%; background:#101018; border-radius:22px 22px 0 0; z-index:4; display:none; flex-direction:column; border-top:2px solid var(--gold); }
+  #phone { position:absolute; inset:0; z-index:4; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.55); padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom)); }
   #phone.show { display:flex; }
-  #phHead { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-bottom:1px solid rgba(255,255,255,.1); }
-  #phHead b { color:var(--gold); }
-  #phHead button { padding:6px 12px; }
+  #device { position:relative; width:100%; max-width:380px; height:100%; max-height:780px; border:9px solid #1b1b24; outline:2px solid #3c3c4a; border-radius:44px; overflow:hidden; display:flex; flex-direction:column; background:#101018; box-shadow:0 24px 70px rgba(0,0,0,.7); }
+  #device.home { background:var(--wall, linear-gradient(170deg,#1b2a49,#6b4f7a)); }
+  #device::before { content:""; position:absolute; top:8px; left:50%; transform:translateX(-50%); width:92px; height:24px; background:#000; border-radius:14px; z-index:3; }
+  #phStatus { flex:none; display:flex; justify-content:space-between; padding:12px 24px 4px; font-size:12px; font-weight:600; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.5); }
+  #phHead { flex:none; display:none; align-items:center; justify-content:space-between; padding:8px 12px; background:#101018; border-bottom:1px solid rgba(255,255,255,.1); }
+  #phHead b { color:var(--gold); font-size:14px; }
+  #phHead button { padding:6px 12px; font-size:13px; }
+  #phHome { flex:1; display:grid; grid-template-columns:repeat(4,1fr); gap:18px 4px; padding:16px 12px; align-content:start; }
+  .app { background:none; border:none; backdrop-filter:none; padding:0; display:flex; flex-direction:column; align-items:center; gap:5px; font-size:11px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.6); }
+  .app .ico { position:relative; width:56px; height:56px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:30px; box-shadow:0 3px 8px rgba(0,0,0,.35); }
+  .app .ico i { position:absolute; top:-5px; right:-5px; background:var(--bad); color:#fff; font-style:normal; font-size:11px; min-width:18px; height:18px; border-radius:9px; display:flex; align-items:center; justify-content:center; text-shadow:none; }
+  #phAgent, #phJobs, #phStory, #phBank, #phCal, #phContacts, #phHelp, #phWeb { flex:1; min-height:0; display:none; flex-direction:column; background:#101018; }
+  #phJobs, #phStory, #phBank, #phCal, #phContacts, #phHelp, #phWeb { overflow-y:auto; padding:12px; gap:10px; }
+  .urlbar { background:#1b1b28; border-radius:20px; padding:8px 14px; font-size:12px; color:var(--mut); }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .tile { display:flex; flex-direction:column; align-items:center; gap:4px; padding:16px 8px; background:#1b1b28; }
+  .tile span { font-size:32px; }
+  .tile b { font-size:14px; }
+  .tile small { font-size:11px; }
+  #phHomeBar { flex:none; height:26px; background:transparent; border:none; padding:0; display:flex; align-items:center; justify-content:center; backdrop-filter:none; }
+  #phHomeBar i { width:110px; height:5px; border-radius:3px; background:rgba(255,255,255,.7); }
   #chat { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:8px; }
   .m { max-width:82%; padding:9px 12px; border-radius:14px; font-size:14px; line-height:1.35; }
   .m.agent { background:#262636; align-self:flex-start; border-bottom-left-radius:4px; }
   .m.me { background:#2f6f4a; align-self:flex-end; border-bottom-right-radius:4px; }
   #phBtns { display:flex; flex-direction:column; gap:8px; padding:10px 12px max(12px,env(safe-area-inset-bottom)); border-top:1px solid rgba(255,255,255,.1); max-height:45%; overflow-y:auto; }
   #phBtns .none { color:var(--mut); font-size:13px; text-align:center; }
-  #phHome { padding:18px; display:grid; grid-template-columns:repeat(3,1fr); gap:14px; align-content:start; }
-  .app { position:relative; text-align:center; padding:14px 4px; font-size:12px; }
-  .app span { display:block; font-size:34px; margin-bottom:4px; }
-  .app i { position:absolute; top:4px; right:14px; background:var(--bad); color:#fff; font-style:normal; font-size:11px; min-width:18px; height:18px; border-radius:9px; display:flex; align-items:center; justify-content:center; }
-  #phAgent { flex:1; min-height:0; display:none; flex-direction:column; }
-  #phJobs { flex:1; overflow-y:auto; padding:12px; display:none; flex-direction:column; gap:10px; }
   .job { background:#1b1b28; border-radius:14px; padding:12px; }
   .job h4 { margin:0 0 4px; font-size:15px; }
   .job p { margin:0 0 8px; font-size:12px; color:var(--mut); line-height:1.4; }
@@ -63,13 +75,18 @@
   #pfall { position:absolute; inset:0; background:linear-gradient(160deg,#0e0e18,#4a4a8c); }
   #pv { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   #play > *:not(#clips):not(#pfall):not(#miniBar) { position:relative; }
-  #play { touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+  #play { touch-action:none; user-select:none; -webkit-user-select:none; }
+  input { -webkit-user-select:text; user-select:text; }
+  #phJobs, #phStory, #phBank, #phCal, #phContacts, #phHelp, #phWeb, #chat, #phBtns { overscroll-behavior:contain; touch-action:pan-y; }
   #clips { position:absolute; inset:0; }
   #clips video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .25s; }
   #clips video.on { opacity:1; }
   #miniBar { display:none; position:absolute; left:30%; right:30%; bottom:max(10px,env(safe-area-inset-bottom)); height:5px; background:rgba(255,255,255,.18); border-radius:3px; overflow:hidden; pointer-events:none; }
   #miniBar i { display:block; height:100%; width:0; background:var(--gold); }
   #play.playing #miniBar { display:block; }
+  #doneBtn { display:none; position:absolute; top:max(12px,env(safe-area-inset-top)); right:12px; z-index:3; padding:6px 12px; font-size:12px; opacity:.55; }
+  #play.playing #doneBtn { display:block; }
+  #pInfo { white-space:pre-line; }
   .pbox { background:var(--card); border-radius:14px; padding:12px 14px; backdrop-filter:blur(6px); text-align:center; }
   .bar { height:12px; background:rgba(255,255,255,.18); border-radius:6px; overflow:hidden; margin-top:8px; }
   .bar i { display:block; height:100%; width:0; background:var(--gold); }
@@ -79,6 +96,15 @@
   #play.playing #tap { background:rgba(0,0,0,.18); border-color:rgba(255,255,255,.35); color:rgba(255,255,255,.55); height:110px; }
   #tap:active { transform:scale(.96); background:rgba(245,197,66,.25); }
   #end { position:absolute; inset:0; background:rgba(0,0,0,.88); display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:30px; gap:14px; z-index:5; }
+  #endX { white-space:pre-line; line-height:1.5; }
+  #story { position:absolute; inset:0; z-index:9; display:none; flex-direction:column; justify-content:center; padding:24px; gap:14px; background:rgba(0,0,0,.84); }
+  #story.show { display:flex; }
+  #stTitle { color:var(--gold); font-size:20px; font-weight:700; }
+  #stText { white-space:pre-line; font-size:15px; line-height:1.5; }
+  #stBtns { display:flex; flex-direction:column; gap:8px; margin-top:6px; }
+  #stBtns input { font:inherit; font-size:16px; color:var(--text); background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.25); border-radius:12px; padding:12px; }
+  #stBtns button:disabled { opacity:.4; }
+  #goal { font-size:11px; color:var(--text); text-align:center; margin-bottom:4px; line-height:1.35; }
   #end h1 { color:var(--gold); margin:0; font-size:28px; }
   #end.show { display:flex; }
 </style>
@@ -94,16 +120,26 @@
     <div id="bottom">
       <div id="log"><div id="title"></div><div id="text"></div></div>
       <button id="menuBtn">☰ Aktionen</button>
-      <div id="drawer"><div id="rank"></div><div id="btns"></div><button id="restartBtn">🔄 Neustart</button></div>
+      <div id="drawer"><div id="goal"></div><div id="rank"></div><div id="btns"></div><button id="restartBtn">🔄 Neustart</button></div>
     </div>
   </div>
   <button id="eyeBtn">👁</button>
   <button id="phoneBtn">📱<span id="badge"></span></button>
   <div id="phone">
-    <div id="phHead"><button id="phBack">‹</button><b id="phTitle">📱 Handy</b><button id="phClose">Schließen</button></div>
-    <div id="phHome"></div>
-    <div id="phAgent"><div id="chat"></div><div id="phBtns"></div></div>
-    <div id="phJobs"></div>
+    <div id="device">
+      <div id="phStatus"></div>
+      <div id="phHead"><button id="phBack">‹ Home</button><b id="phTitle">📱 Handy</b><button id="phClose">✕</button></div>
+      <div id="phHome"></div>
+      <div id="phAgent"><div id="chat"></div><div id="phBtns"></div></div>
+      <div id="phJobs"></div>
+      <div id="phStory"></div>
+      <div id="phBank"></div>
+      <div id="phCal"></div>
+      <div id="phContacts"></div>
+      <div id="phHelp"></div>
+      <div id="phWeb"></div>
+      <button id="phHomeBar"><i></i></button>
+    </div>
   </div>
   <div id="play">
     <div id="pfall"></div><div id="clips"></div>
@@ -111,7 +147,9 @@
     <div class="pbox" id="pMidBox"><span id="pInfo"></span></div>
     <div id="pBottom"></div>
     <div id="miniBar"><i></i></div>
+    <button id="doneBtn">✔ Fertig</button>
   </div>
+  <div id="story"><div id="stTitle"></div><div id="stText"></div><div id="stBtns"></div></div>
   <div id="end"><h1 id="endT"></h1><div id="endX"></div><button class="go" id="again">Neues Leben starten</button></div>
 </div>
 
@@ -142,9 +180,18 @@ const $ = id => document.getElementById(id);
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const chance = p => Math.random() < p;
 
-function fresh(){ return { day:1, money:600, energy:100, fame:0, skill:5, role:null, active:null, apps:{}, contacts:0, phone:{msgs:[{f:"agent",t:"Hi, hier ist Rick, dein Agent. Sobald es Rollen gibt, schreibe ich dir. Du entscheidest, ob du annimmst, mit wem du drehst und welche Szene."}], offer:null, step:null, partners:[], unread:1}, log:"Du landest in Los Angeles. Ein Koffer, 600 Dollar und ein großer Traum: Schauspieler werden." }; }
+function fresh(){ return { day:1, money:600, energy:100, fame:0, skill:5, role:null, active:null, apps:{}, contacts:0, items:{}, netDay:{}, name:"", chap:1, ck:"ankunft", path:null, sucht:0, crewJobs:0, absturzStart:0, debt:5000, payIdx:0, flags:{}, done:{}, jobsDone:0, storyLog:[], introDone:false, fail:false, phone:{msgs:[{f:"agent",t:"Hi, hier ist Rick, dein Agent. Sobald es Rollen gibt, schreibe ich dir. Du entscheidest, ob du annimmst, mit wem du drehst und welche Szene."}], offer:null, step:null, partners:[], unread:1}, log:"Du landest in Los Angeles. Ein Koffer, 600 Dollar und ein großer Traum: Schauspieler werden." }; }
 function save(){ try{ localStorage.setItem("hollywood_save", JSON.stringify({S, sceneKey})); }catch(e){} }
-function load(){ try{ const d = JSON.parse(localStorage.getItem("hollywood_save")); if(d && d.S){ S=d.S; if(!S.phone) S.phone={msgs:[],offer:null,step:null,partners:[],unread:0}; if(S.role===true||S.role===false) S.role=null; if(!S.apps) S.apps={}; if(!S.active) S.active=null; sceneKey=d.sceneKey||"ankunft"; return true; } }catch(e){} return false; }
+function load(){ try{ const d = JSON.parse(localStorage.getItem("hollywood_save")); if(d && d.S){ S=d.S; if(!S.phone) S.phone={msgs:[],offer:null,step:null,partners:[],unread:0}; if(S.role===true||S.role===false) S.role=null; if(!S.apps) S.apps={}; if(!S.active) S.active=null;
+    if(S.chap===undefined){ /* alter Spielstand ohne Story */
+      S.chap=1; S.flags={}; S.done={}; S.jobsDone=0; S.storyLog=[]; S.introDone=true; S.fail=false; S.name=S.name||"Du";
+      S.payIdx=PAYMENTS.filter(p=>p.day<S.day).length; S.debt=5000-PAYMENTS.slice(0,S.payIdx).reduce((a,p)=>a+p.amt,0);
+    }
+    if(!S.items) S.items={}; if(!S.netDay) S.netDay={};
+    if(S.ck===undefined){ /* Spielstand aus der Story-Version davor */
+      S.ck=["ankunft","kleine","kreis","durchbruch","premiere"][Math.min(4,(S.chap||1)-1)]; S.sucht=0; S.crewJobs=0; S.absturzStart=0; S.path=S.chap>=3?"clean":null;
+      if(S.flags.rival==="friend") S.flags.rival="crew";
+    } sceneKey=d.sceneKey||"ankunft"; return true; } }catch(e){} return false; }
 
 /* ---------- Video-Hintergrund: ein Video je Ort ---------- */
 /* Der aktuelle Ort lädt zuerst, die anderen werden nacheinander im Hintergrund nachgeladen. */
@@ -199,9 +246,11 @@ function actions(){
   }
   if(sceneKey==="apartment"){
     A.push({label:"Schlafen", sub:"neuer Tag", run:sleep});
+    if(S.sucht>0) A.push({label:"💪 Entzug durchhalten", sub:"-20 Energie, Abhängigkeit -8", run:()=>{ if(!need(20))return; S.energy-=20; S.sucht=Math.max(0,S.sucht-8); say(`Eine harte Stunde, aber du hältst durch. Abhängigkeit: ${S.sucht} %.`); }});
     A.push({label:"Text lernen", sub:"-15 Energie, +Skill", run:()=>{ if(!need(15))return; S.energy-=15; S.skill+=2; say("Du übst vor dem Spiegel. Skill +2."); }});
   }
   if(sceneKey==="schule"){
+    if(S.sucht>0) A.push({label:"🗣 Gruppengespräch", sub:"-30 $, -10 Energie, Abhängigkeit -12", run:()=>{ if(!need(10)||!pay(30))return; S.energy-=10; S.sucht=Math.max(0,S.sucht-12); say(`Im Gespräch merkst du, dass du nicht allein bist. Abhängigkeit: ${S.sucht} %.`); }});
     A.push({label:"Schauspielkurs", sub:"-50 $, -25 Energie, +Skill", run:()=>{ if(!need(25)||!pay(50))return; S.energy-=25; S.skill+=6; say("Der Coach lobt deine Improvisation. Skill +6."); }});
     A.push({label:"Monolog üben", sub:"-15 Energie, +Skill", run:()=>{ if(!need(15))return; S.energy-=15; S.skill+=3; say("Dein Monolog sitzt besser. Skill +3."); }});
   }
@@ -216,7 +265,7 @@ function actions(){
     A.push({label:"Zum Casting gehen", sub:"-20 Energie", run:()=>{
       if(S.role || S.phone.offer) return say("Du hast schon ein Angebot oder eine Rolle. Schau auf dein Handy oder geh zum Dreh.");
       if(!need(20))return; S.energy-=20;
-      const p = clamp(.15 + S.skill/120 + S.fame/250 + S.contacts*.05, .1, .85);
+      const p = clamp(.15 + S.skill/120 + S.fame/250 + S.contacts*.05 + itemBonus(), .1, .85);
       if(chance(p)){ S.fame+=3; makeOffer(); say("Das Casting lief gut! Dein Agent meldet sich gleich per Handy."); }
       else { S.fame+=1; say("Leider nicht dieses Mal. Mehr Skill und Kontakte erhöhen deine Chance."); }
     }});
@@ -227,14 +276,20 @@ function actions(){
       const r=S.role;
       if(!r) return say("Du hast keinen Dreh. Warte auf Angebote von deinem Agenten (Handy) oder geh zum Casting.");
       if(!need(35))return; S.energy-=35;
-      const p = clamp(.3 + S.skill/100 + r.partner.help + r.scene.mod, .2, .95);
+      const p = clamp(.3 + S.skill/100 + r.partner.help + r.scene.mod - S.sucht/300, .2, .95);
       const good = chance(p);
-      S.role=null;
-      if(good){ const pay=Math.round(r.pay*r.scene.payMul), f=Math.round(r.fame*r.partner.fameMul*r.scene.fameMul); S.money+=pay; S.fame+=f; S.contacts+=chance(.4)?1:0; say(`${r.title}: ${r.scene.name} mit ${r.partner.name} sitzt perfekt! +${pay} $, Ruhm +${f}.`); }
+      S.role=null; S.jobsDone=(S.jobsDone||0)+1;
+      if(good){ const pay=Math.round(r.pay*r.scene.payMul*(S.flags.share?.7:1)), f=Math.round(r.fame*r.partner.fameMul*r.scene.fameMul); S.money+=pay; S.fame+=f; S.contacts+=chance(.4)?1:0; say(`${r.title}: ${r.scene.name} mit ${r.partner.name} sitzt perfekt! +${pay} $, Ruhm +${f}.`); }
       else { const pay=Math.round(r.pay*.4); S.money+=pay; S.fame+=1; say(`${r.title}: Die Szene mit ${r.partner.name} war chaotisch. Nur ${pay} $, Ruhm +1.`); }
     }});
   }
   if(sceneKey==="party"){
+    if(S.path==="dark" && S.ck==="kreis") A.push({label:"🌃 Mit der Crew losziehen", sub:"-20 Energie, schnelles Geld", run:()=>{
+      if(!need(20))return; S.energy-=20;
+      const gain=150+Math.floor(Math.random()*250); S.money+=gain; S.crewJobs++; S.sucht=Math.min(100,S.sucht+6);
+      if(chance(.25)){ S.fame=Math.max(0,S.fame-2); say(`Die Nacht bringt ${gain} $, aber auch Ärger. Ruhm -2. (${S.crewJobs}/3)`); }
+      else say(`Schnelles Geld: +${gain} $. Rico reicht dir etwas zum „Entspannen“. (${S.crewJobs}/3)`);
+    }});
     A.push({label:"Networken", sub:"-40 $, -20 Energie", run:()=>{
       if(!need(20)||!pay(40))return; S.energy-=20;
       if(chance(.55)){ S.contacts++; S.fame+=2; say(`Du lernst einen Produzenten kennen. Kontakte: ${S.contacts}.`); }
@@ -256,17 +311,28 @@ function actions(){
 /* ---------- Helfer ---------- */
 function need(e){ if(S.energy<e){ say("Du bist zu müde. Geh nach Hause und schlaf."); return false; } return true; }
 function pay(m){ if(S.money<m){ say("Dafür hast du nicht genug Geld."); return false; } S.money-=m; return true; }
-function say(t){ S.log=t; render(); save(); checkEnd(); }
+function say(t){ S.log=t; render(); save(); checkEnd(); checkChapter(); }
 function sleep(){
-  S.day++; S.energy=100; let msg="Neuer Tag. Du bist ausgeruht.";
+  S.day++; S.energy=Math.max(40,100-Math.round(S.sucht/3)); let msg="Neuer Tag. Du bist ausgeruht.";
   if((S.day-1)%RENT_EVERY===0){ S.money-=RENT; msg+=` Miete bezahlt: -${RENT} $.`; }
+  const pm=PAYMENTS[S.payIdx];
+  if(pm){
+    if(S.day>=pm.day){
+      if(S.money>=pm.amt){ S.money-=pm.amt; S.debt-=pm.amt; S.payIdx++; msg+=` Dalton hat Rate ${S.payIdx}/${PAYMENTS.length} eingezogen: -${fmt(pm.amt)} $.`; logS(`Rate ${S.payIdx}/${PAYMENTS.length} bezahlt`);
+        if(S.payIdx>=PAYMENTS.length) story({title:"Schuldenfrei", text:"Die letzte Rate ist bezahlt. Dalton nickt: „Du hast es ernst gemeint.“\n\nJetzt gehört jeder Dollar dir."}); }
+      else S.fail=true;
+    } else if(pm.day-S.day<=3) msg+=` ⚠ Rate fällig in ${pm.day-S.day} Tagen: ${fmt(pm.amt)} $.`;
+  }
   if(chance(.15)){ S.money+=100; msg+=" Ein Freund zahlt dir 100 $ zurück."; }
   else if(chance(.12)){ S.money-=60; msg+=" Dein Handy ist kaputt gegangen: -60 $."; }
   if(!S.role && !S.phone.offer && (S.day===2 || chance(.5+S.contacts*.05))){ makeOffer(); msg+=" Dein Agent hat dir geschrieben."; }
+  nightEvents();
   say(msg);
 }
 function checkEnd(){
-  if(S.fame>=100) return end("Du bist ein Star! 🏆", `Nach ${S.day} Tagen gewinnst du deinen ersten Oscar. Der Traum ist wahr geworden.`);
+  if(S.fail)      return end("Dalton kassiert alles", `Die Rate war nicht bezahlt. Dalton nimmt dir alles. Nach ${S.day} Tagen fliegst du nach Hause.`);
+  if(S.sucht>=100) return end("Abgestürzt", `Nach ${S.day} Tagen hast du alles verloren: Rollen, Geld und deine Freunde. Rick kommt zu spät. Das war nicht das Ende, das du wolltest.\n\nDu kannst neu starten und es anders machen.`);
+  if(S.fame>=100) return end("Du bist ein Star! 🏆", endingText());
   if(S.money<0)   return end("Pleite", `Nach ${S.day} Tagen kannst du die Miete nicht mehr zahlen. Du fliegst zurück nach Hause.`);
   if(S.day>MAX_DAYS) return end("Zeit abgelaufen", `Dein Visum ist abgelaufen. Ruhm: ${S.fame}/100. Beim nächsten Mal klappt's.`);
 }
@@ -274,10 +340,11 @@ function end(t,x){ $("endT").textContent=t; $("endX").textContent=x; $("end").cl
 
 /* ---------- Anzeige ---------- */
 function render(){
-  $("stats").innerHTML = [["Tag",S.day+"/"+MAX_DAYS],["Geld","$"+S.money],["Energie",S.energy],["Ruhm",S.fame+"/100"]]
+  $("stats").innerHTML = [["Tag",S.day+"/"+MAX_DAYS],["Geld","$"+S.money],["Energie",S.energy],["Ruhm",S.fame+"/100"],["Schuld","$"+S.debt],...(S.sucht>0?[["Sucht",S.sucht+"%"]]:[])]
     .map(([a,b])=>`<div class="st">${a}<b>${b}</b></div>`).join("");
   let r = RANKS[0][1]; for(const [min,n] of RANKS) if(S.fame>=min) r=n;
   $("rank").textContent = `${r}  ·  Skill ${S.skill}  ·  Kontakte ${S.contacts}${S.role?"  ·  Dreh: "+S.role.title:""}${S.active?"  ·  Auftrag: "+S.active.title:""}`;
+  $("goal").textContent = `${chTitle()}\n🎯 ${CHAPTERS[S.ck].goal()}\n${nextRate()}`; $("goal").style.whiteSpace="pre-line";
   const u=S.phone.unread; $("badge").style.display=u?"flex":"none"; $("badge").textContent=u;
   $("title").textContent = SCENES[sceneKey].name;
   $("text").textContent = S.log;
@@ -366,23 +433,176 @@ function renderPhone(){
 }
 /* ---------- Handy-Start & Apps ---------- */
 let phView="home";
+const APPS=[
+  {id:"agent",   name:"Nachrichten", ico:"💬", c:"linear-gradient(160deg,#5be37d,#1fa84a)", view:"phAgent",   title:"💬 Rick Moretti (Agent)", badge:()=>ph().unread},
+  {id:"jobs",    name:"CastingApp",  ico:"🎬", c:"linear-gradient(160deg,#ffb04c,#e5502c)", view:"phJobs",    title:"🎬 CastingApp"},
+  {id:"story",   name:"Story",       ico:"📖", c:"linear-gradient(160deg,#b184ff,#5b3fd1)", view:"phStory",   title:"📖 Story"},
+  {id:"bank",    name:"Bank",        ico:"🏦", c:"linear-gradient(160deg,#4fd3e8,#1d6fb8)", view:"phBank",    title:"🏦 Bank"},
+  {id:"web",     name:"Internet",    ico:"🌐", c:"linear-gradient(160deg,#6fb7ff,#2a62d9)", view:"phWeb",     title:"🌐 Internet"},
+  {id:"cal",     name:"Kalender",    ico:"📅", c:"linear-gradient(160deg,#ffffff,#d6d6e2)", view:"phCal",     title:"📅 Kalender"},
+  {id:"contacts",name:"Kontakte",    ico:"👥", c:"linear-gradient(160deg,#a8aebb,#5d6472)", view:"phContacts",title:"👥 Kontakte"},
+  {id:"help",    name:"Hilfe",       ico:"🤝", c:"linear-gradient(160deg,#ff8db3,#d93a78)", view:"phHelp",    title:"🤝 Hilfe", show:()=>S.sucht>0},
+];
+function phStatus(){ $("phStatus").innerHTML=`<span>Tag ${S.day}</span><span>🔋 ${S.energy}%</span>`; }
 function setView(v){
-  phView=v;
+  phView=v; phStatus();
+  const dev=$("device"); dev.classList.toggle("home", v==="home");
   $("phHome").style.display = v==="home"?"grid":"none";
-  $("phAgent").style.display = v==="agent"?"flex":"none";
-  $("phJobs").style.display = v==="jobs"?"flex":"none";
-  $("phBack").style.visibility = v==="home"?"hidden":"visible";
-  $("phTitle").textContent = v==="agent"?"💬 Agent Rick Moretti": v==="jobs"?"🎬 CastingApp":"📱 Handy";
-  if(v==="home") renderHome(); if(v==="agent"){ ph().unread=0; renderPhone(); render(); save(); } if(v==="jobs") renderJobs();
+  $("phHead").style.display = v==="home"?"none":"flex";
+  APPS.forEach(a=>{ $(a.view).style.display = v===a.id?"flex":"none"; });
+  const app=APPS.find(a=>a.id===v); if(app) $("phTitle").textContent=app.title;
+  if(v==="home") renderHome();
+  if(v==="agent"){ ph().unread=0; renderPhone(); render(); save(); }
+  if(v==="jobs") renderJobs();
+  if(v==="story") renderStory();
+  if(v==="bank") renderBank();
+  if(v==="cal") renderCal();
+  if(v==="contacts") renderContacts();
+  if(v==="help") renderHelp();
+  if(v==="web"){ webPage=null; renderWeb(); }
 }
 function renderHome(){
-  const u=ph().unread;
-  $("phHome").innerHTML=`<button class="app" id="appAgent"><span>💬</span>Agent${u?`<i>${u}</i>`:""}</button><button class="app" id="appJobs"><span>🎬</span>CastingApp</button>`;
-  $("appAgent").onclick=()=>setView("agent"); $("appJobs").onclick=()=>setView("jobs");
+  const g=$("phHome"); g.innerHTML="";
+  APPS.filter(a=>!a.show||a.show()).forEach(a=>{
+    const b=document.createElement("button"); b.className="app";
+    const n=a.badge?a.badge():0;
+    b.innerHTML=`<span class="ico" style="background:${a.c}">${a.ico}${n?`<i>${n}</i>`:""}</span>${a.name}`;
+    b.onclick=()=>setView(a.id); g.appendChild(b);
+  });
 }
-$("phoneBtn").onclick=()=>{ $("phone").classList.add("show"); setView("home"); };
-$("phClose").onclick=()=>$("phone").classList.remove("show");
+function openPhone(){
+  const [c1,c2]=SCENES[sceneKey].color.split(",");
+  $("device").style.setProperty("--wall",`linear-gradient(170deg,${c1},${c2})`);
+  $("phone").classList.add("show"); setView("home");
+}
+function closePhone(){ $("phone").classList.remove("show"); }
+$("phoneBtn").onclick=openPhone;
+$("phClose").onclick=closePhone;
 $("phBack").onclick=()=>setView("home");
+$("phHomeBar").onclick=()=>{ if(phView==="home") closePhone(); else setView("home"); };
+$("phone").onclick=e=>{ if(e.target===$("phone")) closePhone(); };
+
+/* ---------- Internet-App: Shoppen & mehr ---------- */
+let webPage=null;
+const SHOP=[
+  {id:"buch",    name:"Buch: Method Acting", desc:"Skill +4 (einmalig)", price:60,  once:true,  apply:()=>{ S.skill+=4; }},
+  {id:"anzug",   name:"Eleganter Anzug / Kleid", desc:"Bewerbungs- und Casting-Chancen +8 %", price:350, once:true},
+  {id:"headshots",name:"Profi-Headshots", desc:"Chancen +5 %, Ruhm +2", price:200, once:true, apply:()=>{ S.fame+=2; }},
+  {id:"mikro",   name:"Kopfhörer + Mikrofon", desc:"Online-Sprechaufträge zahlen +50 %", price:120, once:true},
+  {id:"coach",   name:"Schauspiel-Coach (1 Stunde)", desc:"Skill +3, -10 Energie (wiederholbar)", price:100, once:false, apply:()=>{ S.skill+=3; S.energy=Math.max(0,S.energy-10); }},
+];
+const itemBonus = () => (S.items.anzug?.08:0)+(S.items.headshots?.05:0);
+const dayLimit = k => S.netDay[k]===S.day;
+function buyItem(it){
+  if(it.once && S.items[it.id]) return;
+  if(!pay(it.price)) return;
+  if(it.once) S.items[it.id]=true;
+  if(it.apply) it.apply();
+  logS("Gekauft: "+it.name); say(`${it.name} gekauft.`); phStatus(); renderWeb();
+}
+function newsLines(){
+  const n=S.name||"Ein Neuling", L=[];
+  if(S.fame<10) L.push(`Wer ist ${n}? Ein Neuling sucht sein Glück in Hollywood.`);
+  if(S.fame>=10) L.push(`Newcomer ${n} fällt bei Castings auf.`);
+  if(S.fame>=30) L.push(`Gerücht: Bekommt ${n} bald eine Serienhauptrolle?`);
+  if(S.fame>=60) L.push(`${n}: Der nächste große Star?`);
+  if(S.path==="dark" && S.sucht>0) L.push("Wilde Partys: Wer steckt hinter der Crew um Dante Vale?");
+  if(S.path==="dark" && S.sucht>=40) L.push(`Sorge um ${n}? Auffällig müde bei Terminen.`);
+  if(S.path==="clean" && S.fame>=40) L.push(`Dante Vale über ${n}: „Überschätzt.“`);
+  L.push("Kinokasse: „Dark Harbor“ sorgt für volle Säle.","Investor Dalton hält sich bedeckt.");
+  return L;
+}
+const WEB={
+  shop:{ico:"🛍", name:"Shoppen", sub:"Mode, Technik, Bücher", url:"shoply.test/alles-fuer-schauspieler", render(box){
+    SHOP.forEach(it=>{
+      const owned=it.once&&S.items[it.id];
+      const c=card(`<h4>${it.name}</h4><p>${it.desc}<br><span class="p">${it.price} $</span></p>`);
+      const b=document.createElement("button"); b.className="go";
+      if(owned){ b.textContent="✅ Gekauft"; b.disabled=true; } else { b.textContent="Kaufen"; b.onclick=()=>buyItem(it); }
+      c.appendChild(b); box.appendChild(c);
+    });
+  }},
+  jobs:{ico:"💼", name:"Jobbörse", sub:"Online dazuverdienen", url:"jobs.test/online", render(box){
+    const pay=S.items.mikro?135:90;
+    const c=card(`<h4>Online-Sprechauftrag</h4><p>Du sprichst einen Werbetext ein.<br><span class="p">+${pay} $ · -15 Energie · einmal pro Tag</span></p>`);
+    const b=document.createElement("button"); b.className="go";
+    if(dayLimit("voice")){ b.textContent="Heute erledigt"; b.disabled=true; }
+    else { b.textContent="Annehmen"; b.onclick=()=>{ if(!need(15))return; S.energy-=15; S.money+=pay; S.netDay.voice=S.day; say(`Sprechauftrag erledigt: +${pay} $.`); phStatus(); renderWeb(); }; }
+    c.appendChild(b); box.appendChild(c);
+  }},
+  lernen:{ico:"🎓", name:"Lernportal", sub:"Online-Kurse", url:"lernen.test/schauspiel", render(box){
+    const c=card(`<h4>Online-Kurs: Mimik und Stimme</h4><p>Ein Video-Kurs mit Übungen.<br><span class="p">-60 $ · -20 Energie · Skill +5 · einmal pro Tag</span></p>`);
+    const b=document.createElement("button"); b.className="go";
+    if(dayLimit("kurs")){ b.textContent="Heute erledigt"; b.disabled=true; }
+    else { b.textContent="Kurs starten"; b.onclick=()=>{ if(!need(20)||!pay(60))return; S.energy-=20; S.skill+=5; S.netDay.kurs=S.day; say("Du lernst viel dazu. Skill +5."); phStatus(); renderWeb(); }; }
+    c.appendChild(b); box.appendChild(c);
+  }},
+  news:{ico:"📰", name:"Promi-News", sub:"Was über dich geschrieben wird", url:"promi-news.test", render(box){
+    newsLines().forEach(t=>box.appendChild(card(`<p style="margin:0;color:var(--text)">${t.replace(/</g,"&lt;")}</p>`)));
+  }},
+  video:{ico:"📺", name:"Serienwelt", sub:"Abschalten und erholen", url:"serienwelt.test", render(box){
+    const c=card(`<h4>Serie schauen</h4><p>Ein bisschen abschalten.<br><span class="p">Energie +15 · einmal pro Tag</span></p>`);
+    const b=document.createElement("button"); b.className="go";
+    if(dayLimit("video")){ b.textContent="Heute erledigt"; b.disabled=true; }
+    else { b.textContent="Folge anschauen"; b.onclick=()=>{ S.energy=Math.min(100,S.energy+15); S.netDay.video=S.day; say("Du schaltest ab. Energie +15."); phStatus(); renderWeb(); }; }
+    c.appendChild(b); box.appendChild(c);
+  }},
+};
+function renderWeb(){
+  const box=$("phWeb"); box.innerHTML="";
+  const bar=document.createElement("div"); bar.className="urlbar";
+  bar.textContent = webPage ? "🔒 "+WEB[webPage].url : "🔍 Suchen oder Adresse eingeben";
+  box.appendChild(bar);
+  if(!webPage){
+    const g=document.createElement("div"); g.className="tiles";
+    Object.keys(WEB).forEach(k=>{
+      const t=document.createElement("button"); t.className="tile";
+      t.innerHTML=`<span>${WEB[k].ico}</span><b>${WEB[k].name}</b><small>${WEB[k].sub}</small>`;
+      t.onclick=()=>{ webPage=k; renderWeb(); }; g.appendChild(t);
+    });
+    box.appendChild(g);
+  } else {
+    const back=document.createElement("button"); back.textContent="‹ Startseite"; back.onclick=()=>{ webPage=null; renderWeb(); };
+    box.appendChild(back); WEB[webPage].render(box);
+  }
+}
+
+function card(html,cls){ const d=document.createElement("div"); d.className="job"+(cls?" "+cls:""); d.innerHTML=html; return d; }
+function debtFree(){ story({title:"Schuldenfrei", text:"Die letzte Rate ist bezahlt. Dalton nickt: „Du hast es ernst gemeint.“\n\nJetzt gehört jeder Dollar dir."}); }
+function renderBank(){
+  const box=$("phBank"); box.innerHTML="";
+  const pm=PAYMENTS[S.payIdx], rent=1+7*Math.ceil(S.day/7);
+  box.append(
+    card(`<h4>Kontostand</h4><p style="font-size:30px;font-weight:700;color:var(--text);margin:0">${fmt(S.money)} $</p>`,"act"),
+    card(`<h4>Schulden bei Dalton</h4><p><span class="p">${fmt(S.debt)} $ offen</span><br>${nextRate()}</p>`),
+    card(`<h4>Miete</h4><p>${RENT} $ alle ${RENT_EVERY} Tage. Nächste Miete an Tag ${rent}.</p>`)
+  );
+  if(pm){
+    const b=document.createElement("button"); b.className="go"; b.textContent=`Rate jetzt zahlen (${fmt(pm.amt)} $)`;
+    if(S.money<pm.amt) b.disabled=true;
+    b.onclick=()=>{ S.money-=pm.amt; S.debt-=pm.amt; S.payIdx++; logS(`Rate ${S.payIdx}/${PAYMENTS.length} vorzeitig bezahlt`); if(S.payIdx>=PAYMENTS.length) debtFree(); say(`Rate ${S.payIdx}/${PAYMENTS.length} bezahlt.`); renderBank(); };
+    box.appendChild(b);
+  }
+}
+function renderCal(){
+  const box=$("phCal"); box.innerHTML="";
+  const rent=1+7*Math.ceil(S.day/7);
+  box.append(card(`<h4>Heute: Tag ${S.day} von ${MAX_DAYS}</h4><p>Noch ${Math.max(0,MAX_DAYS-S.day)} Tage, bis dein Visum abläuft.<br>Nächste Miete: Tag ${rent}.</p>`,"act"));
+  box.append(card("<h4>Raten an Dalton</h4><p>"+PAYMENTS.map((p,i)=>`${i<S.payIdx?"✅":"⏳"} Tag ${p.day}: ${fmt(p.amt)} $`).join("<br>")+"</p>"));
+}
+function renderContacts(){
+  const box=$("phContacts"); box.innerHTML="";
+  box.append(card(`<h4>Rick Moretti</h4><p>Dein Agent. Schreibt dir Angebote.</p>`),card(`<h4>Mr. Dalton</h4><p>Dein Geldgeber. ${nextRate()}.</p>`));
+  if(S.flags.rival) box.append(card(`<h4>Dante Vale</h4><p>${S.flags.rival==="crew"?"Gehört zur Crew um Rico.":"Dein Rivale."}</p>`));
+  PARTNERS.forEach(p=>box.append(card(`<h4>${p.name}</h4><p>${S.fame<p.minFame?"🔒 ab Ruhm "+p.minFame:pInfo(p)}</p>`)));
+}
+function renderHelp(){
+  const box=$("phHelp"); box.innerHTML="";
+  box.append(card(`<h4>Abhängigkeit: ${S.sucht} %</h4><div class="bar"><i style="width:${S.sucht}%;background:#ff7aa8"></i></div><p style="margin-top:8px">Hilfe zu suchen ist keine Schwäche. Du musst das nicht allein schaffen.</p>`,"act"));
+  const add=(label,fn)=>{ const b=document.createElement("button"); b.innerHTML=label; b.onclick=()=>{ fn(); renderHelp(); }; box.appendChild(b); };
+  add("Selbsthilfegruppe<small>kostenlos, -15 Energie, Abhängigkeit -6</small>",()=>{ if(!need(15))return; S.energy-=15; S.sucht=Math.max(0,S.sucht-6); say(`Du bist nicht allein. Abhängigkeit: ${S.sucht} %.`); phStatus(); });
+  add("Beratung<small>-50 $, -10 Energie, Abhängigkeit -15</small>",()=>{ if(!need(10)||!pay(50))return; S.energy-=10; S.sucht=Math.max(0,S.sucht-15); say(`Das Gespräch hilft. Abhängigkeit: ${S.sucht} %.`); phStatus(); });
+}
 
 /* ---------- CastingApp: Bewerbungen ---------- */
 /* Videos der Auftragsszenen: videos/szenen/<auftrag-id>_<nr>.mp4  (z. B. serie_1.mp4, serie_2.mp4, serie_3.mp4) */
@@ -394,7 +614,7 @@ const JOBS = [
   {id:"action", title:"Actionfilm 'Dark Harbor'", pay:1500, fame:18, need:35, minFame:20, scenes:["Die Flucht","Der Kampf","Die Explosion","Das Finale"]},
   {id:"blockbuster", title:"Blockbuster 'Galaxy Wars'", pay:4000, fame:35, need:60, minFame:45, scenes:["Ankunft","Das Duell","Die Rettung","Der Sieg"]},
 ];
-const applyChance = j => clamp(.35 + (S.skill-j.need)/60 + S.fame/200 + S.contacts*.04, .05, .95);
+const applyChance = j => clamp(.35 + (S.skill-j.need)/60 + S.fame/200 + S.contacts*.04 + itemBonus(), .05, .95);
 function renderJobs(){
   const box=$("phJobs"); box.innerHTML="";
   if(S.active){
@@ -439,15 +659,17 @@ function applyJob(j){
      Clip 1: <auftrag>_<szene>.mp4      (z. B. serie_1.mp4)
      Clip 2: <auftrag>_<szene>_2.mp4    (z. B. serie_1_2.mp4)
      Clip 3: <auftrag>_<szene>_3.mp4    (z. B. serie_1_3.mp4)
-   Fehlt ein späterer Clip, läuft der vorherige weiter. Die Szene endet erst, wenn der Balken voll ist.
-   Punkte hängen von der Zeit ab: fertig in PAR_SEC Sekunden = 100 Punkte, langsamer = weniger. */
-const CLIPS = 3, PAR_SEC = 8;
+   Fehlt ein späterer Clip, läuft der vorherige weiter.
+   Tempo: ohne Tippen läuft das Video mit RATE_MIN (0,5x), beim schnellen Tippen bis RATE_MAX (1,25x).
+   Die Szene endet erst, wenn du oben rechts auf "Fertig" drückst. Punkte = durchschnittliches Tempo,
+   wenig Zeit (unter MIN_SEC Sekunden) gibt Abzug. STAGE_SEC: so viel "Tempo-Zeit" braucht der nächste Clip. */
+const CLIPS = 3, RATE_MIN = .5, RATE_MAX = 1.25, TAP_GAIN = .11, DECAY_SEC = 1.2, STAGE_SEC = 7, MIN_SEC = 10;
 let pl=null, clipEls=[], clipNow=-1;
 const clipUrl = (j,n,st) => SCENE_FOLDER+j.id+"_"+n+(st?"_"+(st+1):"")+".mp4";
 function showClip(st){
   const v=clipEls[st]; if(!v || v.dataset.bad || st===clipNow) return;
   clipEls.forEach((c,i)=>{
-    if(i===st){ c.classList.add("on"); c.currentTime=0; c.play().catch(()=>{}); }
+    if(i===st){ c.classList.add("on"); c.currentTime=0; c.playbackRate=pl?pl.rate:1; c.play().catch(()=>{}); }
     else { c.classList.remove("on"); setTimeout(()=>{ if(!c.classList.contains("on")) c.pause(); },300); }
   });
   clipNow=st;
@@ -467,7 +689,7 @@ function openScene(){
   showClip(0);
   $("pTitle").textContent=`${j.title}: Szene ${n}/${j.scenes.length}, ${j.scenes[a.idx]} (mit ${pt.name})`;
   $("miniBar").firstElementChild.style.width="0";
-  $("pInfo").textContent="Tippe irgendwo auf den Bildschirm. Der kleine Balken unten füllt sich, und neue Clips starten. Die Szene endet erst, wenn er voll ist. Je schneller, desto mehr Punkte.";
+  $("pInfo").textContent="Tippe schnell auf den Bildschirm: Je schneller du tippst, desto schneller läuft das Video (0,5x bis 1,25x). Neue Clips starten, wenn du richtig Tempo machst. Die Szene läuft, bis du oben rechts auf „Fertig“ drückst. Je höher dein Tempo, desto mehr Punkte.";
   $("pBottom").innerHTML='<button id="tap">START</button>';
   $("play").classList.remove("playing"); $("play").classList.add("show");
   $("tap").onclick=()=>beginScene(j);
@@ -475,38 +697,55 @@ function openScene(){
 function beginScene(j){
   const a=S.active;
   S.energy-=25;
-  pl={taps:0, start:performance.now(), target:18+j.need/3+a.idx*3};
+  pl={taps:0, start:performance.now(), last:performance.now(), i:0, avgAcc:0, prog:0, rate:RATE_MIN, raf:0};
   $("play").classList.add("playing"); $("pBottom").innerHTML="";
   $("miniBar").firstElementChild.style.width="0";
   showClip(0);
+  pl.raf=requestAnimationFrame(sceneLoop);
+}
+/* Tempo-Kurve: i (0..1) steigt mit jedem Tipp und fällt, wenn du nichts tust. Das Video läuft mit 0,5x bis 1,25x. */
+function sceneLoop(t){
+  if(!pl) return;
+  const dt=Math.min(.1,Math.max(0,(t-pl.last)/1000)); pl.last=t;
+  pl.i*=Math.exp(-dt/DECAY_SEC);
+  pl.avgAcc+=pl.i*dt; pl.prog+=pl.i*dt;
+  const target=RATE_MIN+(RATE_MAX-RATE_MIN)*(pl.i*pl.i*(3-2*pl.i));
+  pl.rate+=(target-pl.rate)*Math.min(1,dt*6);
+  const v=clipEls[clipNow]; if(v) v.playbackRate=pl.rate;
+  showClip(Math.min(CLIPS-1, Math.floor(pl.prog/STAGE_SEC)));
+  $("miniBar").firstElementChild.style.width=(pl.i*100)+"%";
+  pl.raf=requestAnimationFrame(sceneLoop);
 }
 function tapScene(e){
   if(!pl) return;
+  if(e.target.closest && e.target.closest("#doneBtn")) return;
   e.preventDefault();
   pl.taps++;
-  const m=Math.min(100, pl.taps*(1+S.skill/60)*(1+PARTNERS[S.active.partner].help)/pl.target*100);
-  $("miniBar").firstElementChild.style.width=m+"%";
-  showClip(Math.min(CLIPS-1, Math.floor(m/(100/CLIPS))));
-  if(m>=100) finishScene(JOBS.find(x=>x.id===S.active.id));
+  const power=(1+S.skill/60)*(1+PARTNERS[S.active.partner].help)*(1-S.sucht/250);
+  pl.i=Math.min(1, pl.i+TAP_GAIN*power);
 }
 $("play").addEventListener("pointerdown", tapScene);
+$("doneBtn").onclick=()=>{ if(pl) finishScene(JOBS.find(x=>x.id===S.active.id)); };
 function finishScene(j){
   const a=S.active;
-  const sec=(performance.now()-pl.start)/1000;
-  const score=clamp(Math.round(PAR_SEC/sec*100),20,100); pl=null;
+  cancelAnimationFrame(pl.raf);
+  const sec=Math.max(.5,(performance.now()-pl.start)/1000), avg=pl.avgAcc/sec;
+  const score=clamp(Math.round(avg*100*1.1*Math.min(1,sec/MIN_SEC)),10,100);
+  const taps=pl.taps; pl=null;
+  clipEls.forEach(c=>{ c.playbackRate=1; });
   $("play").classList.remove("playing");
   a.scores.push(score); a.idx++;
   const stars = score>=85?"⭐⭐⭐":score>=60?"⭐⭐":score>=35?"⭐":"–";
   const done = a.idx>=j.scenes.length;
-  $("pInfo").textContent=`Szene geschafft in ${sec.toFixed(1)} s: ${score} Punkte ${stars}`;
+  $("pInfo").textContent=`Szene abgeschlossen: ${score} Punkte ${stars}\n${sec.toFixed(0)} s · ${taps} Tipps`;
   $("pBottom").innerHTML='<button id="tap" style="font-size:20px" disabled>'+(done?"Auftrag abschließen":"Weiter")+'</button>';
   setTimeout(()=>{ const t=$("tap"); if(t) t.disabled=false; },800);
   $("tap").onclick=()=>{
     $("play").classList.remove("show"); $("clips").innerHTML=""; clipEls=[];
     if(done){
       const avg=Math.round(a.scores.reduce((x,y)=>x+y,0)/a.scores.length);
-      const pay=Math.round(j.pay*(.4+avg/100*.9)), f=Math.round(j.fame*(.3+avg/100)*PARTNERS[a.partner].fameMul), sk=Math.max(1,Math.round(avg/20));
-      S.money+=pay; S.fame+=f; S.skill+=sk; if(avg>=80) S.contacts++;
+      const pay=Math.round(j.pay*(.4+avg/100*.9)*(S.flags.share?.7:1)), f=Math.round(j.fame*(.3+avg/100)*PARTNERS[a.partner].fameMul), sk=Math.max(1,Math.round(avg/20));
+      S.money+=pay; S.fame+=f; S.skill+=sk; if(avg>=80) S.contacts++; S.jobsDone=(S.jobsDone||0)+1; S.done[j.id]=true;
       S.active=null;
       say(`"${j.title}" abgedreht! Durchschnitt ${avg} Punkte. +${pay} $, Ruhm +${f}, Skill +${sk}.`);
     } else say(`Szene im Kasten (${score} Punkte). Weiter mit Szene ${a.idx+1}/${j.scenes.length}.`);
@@ -515,19 +754,136 @@ function finishScene(j){
   save();
 }
 
+/* ---------- Story: Schulden, falscher Kreis, Comeback ---------- */
+const PAYMENTS=[{day:15,amt:500},{day:30,amt:1000},{day:50,amt:1500},{day:70,amt:2000}];
+/* Kapitel-Reihenfolge:
+   Pfad "clean": ankunft > kleine > kreis > durchbruch > premiere
+   Pfad "dark":  ankunft > kleine > kreis > absturz > rueckweg > durchbruch > premiere */
+const CHAPTERS={
+  ankunft:  {name:"Ankunft", goal:()=>"Schließe deinen ersten Dreh ab (Agent oder CastingApp).", done:()=>S.jobsDone>=1},
+  kleine:   {name:"Kleine Rollen", goal:()=>"Erreiche 15 Ruhm und knüpfe 1 Kontakt.", done:()=>S.fame>=15&&S.contacts>=1},
+  kreis:    {name:"Der falsche Kreis", goal:()=>S.path==="dark"?`Geh mit der Crew los und hol schnelles Geld (${S.crewJobs}/3). Auf der Party.`:"Erreiche 40 Ruhm.", done:()=>S.path==="dark"?S.crewJobs>=3:(S.path==="clean"&&S.fame>=40)},
+  absturz:  {name:"Der Absturz", goal:()=>"Die Crew lässt dich nicht los. Wie lange hältst du durch?", done:()=>S.sucht>=60||S.day>=(S.absturzStart||0)+8},
+  rueckweg: {name:"Der Weg zurück", goal:()=>"Bring deine Abhängigkeit auf 20 % oder weniger und erreiche 50 Ruhm. (Entzug durchhalten im Apartment, Gruppengespräch in der Schule)", done:()=>S.sucht<=20&&S.fame>=50},
+  durchbruch:{name:"Durchbruch", goal:()=>"Erreiche 70 Ruhm und schließe den Actionfilm 'Dark Harbor' ab.", done:()=>S.fame>=70&&!!S.done.action},
+  premiere: {name:"Premiere", goal:()=>"Erreiche 100 Ruhm, bevor dein Visum abläuft.", done:()=>false},
+};
+const chTitle = () => `Kapitel ${S.chap}: ${CHAPTERS[S.ck].name}`;
+const fmt = n => Number(n).toLocaleString("de-DE");
+function nextRate(){ const p=PAYMENTS[S.payIdx]; return p?`Nächste Rate: ${fmt(p.amt)} $ bis Tag ${p.day}`:"Alle Raten bezahlt"; }
+function logS(t){ S.storyLog.push(`Tag ${S.day}: ${t}`); if(S.storyLog.length>30) S.storyLog.shift(); }
+
+let storyQ=[], storyOpen=false;
+function story(o){ storyQ.push(o); if(!storyOpen) nextStory(); }
+function nextStory(){
+  const o=storyQ.shift();
+  if(!o){ storyOpen=false; $("story").classList.remove("show"); return; }
+  storyOpen=true; $("story").classList.add("show");
+  $("stTitle").textContent=o.title||"";
+  $("stText").textContent=typeof o.text==="function"?o.text():o.text;
+  const box=$("stBtns"); box.innerHTML="";
+  let inp=null;
+  if(o.input){ inp=document.createElement("input"); inp.maxLength=14; inp.placeholder="Dein Name"; box.appendChild(inp); }
+  (o.choices||[{label:"Weiter"}]).forEach(c=>{
+    const b=document.createElement("button"); b.textContent=c.label;
+    if(c.need && S.money<c.need){ b.disabled=true; b.textContent+=" (zu wenig Geld)"; }
+    b.onclick=()=>{ if(c.run) c.run(inp?inp.value:""); render(); save(); checkChapter(); nextStory(); };
+    box.appendChild(b);
+  });
+}
+function chapterCard(intro){ return {title:chTitle(), text:(intro?intro+"\n\n":"")+"🎯 Ziel: "+CHAPTERS[S.ck].goal()}; }
+function showIntro(){
+  story({title:"Willkommen in Hollywood", text:"Wie heißt du?", input:true, choices:[{label:"Weiter", run:v=>{ S.name=(v||"").trim().slice(0,14)||"Neuling"; S.introDone=true; logS("Ankunft in Los Angeles"); }}]});
+  story({title:"Der Deal", text:()=>`Ein Flug, ein Koffer, ein Traum. Zu Hause hat niemand geglaubt, dass ${S.name} es nach Hollywood schafft. Nur einer: Mr. Dalton, ein reicher Geldgeber.\n\nEr hat dir 5.000 $ vorgestreckt, für Flug, Miete und Unterricht.`});
+  story({title:"Die Raten", text:()=>"Du zahlst zurück in vier Raten:\n"+PAYMENTS.map(p=>`${fmt(p.amt)} $ bis Tag ${p.day}`).join("\n")+"\n\nBleibt eine Rate aus, nimmt Dalton dir alles. Du hast 90 Tage Zeit, ein Star zu werden."});
+  story(chapterCard());
+}
+function nextKey(k){ return {ankunft:"kleine", kleine:"kreis", kreis:S.path==="dark"?"absturz":"durchbruch", absturz:"rueckweg", rueckweg:"durchbruch", durchbruch:"premiere"}[k]; }
+function checkChapter(){
+  if(!S.introDone || $("end").classList.contains("show")) return;
+  while(S.ck!=="premiere" && CHAPTERS[S.ck].done()){
+    const c=S.ck; S.ck=nextKey(c); S.chap++; logS(CHAPTERS[c].name+" geschafft"); chapterStart(S.ck);
+  }
+}
+function chapterStart(k){
+  if(k==="kleine") story(chapterCard("Dein erster Dreh ist im Kasten. Dalton schreibt: „Nicht schlecht. Aber die Raten warten nicht auf Applaus.“"));
+  if(k==="kreis"){
+    story(chapterCard("Die Branche kennt deinen Namen, zumindest ein bisschen. Auf einer Party fällt dir Dante Vale auf, der Schauspieler, der jede Rolle bekommt, auf die du dich bewirbst. Er kommt auf dich zu."));
+    story({title:"Dante und seine Leute", text:"Dante stellt dir seine Leute vor: Rico Santos und ein paar andere. Sie lachen viel, laden dich ein und kennen „Wege, schnell an Geld zu kommen“. Rico klopft dir auf die Schulter: „Du hast Talent. Aber Talent bezahlt keine Rate.“", choices:[
+      {label:"Mitgehen: schnelles Geld klingt gut", run:()=>{ S.path="dark"; S.flags.rival="crew"; S.contacts+=2; S.fame+=2; logS("Du hast dich Dantes Crew angeschlossen"); }},
+      {label:"Nein danke, ich schaffe es allein", run:()=>{ S.path="clean"; S.flags.rival="enemy"; S.skill+=3; logS("Du hast Dantes Crew abgewiesen"); }}]});
+  }
+  if(k==="absturz"){
+    S.absturzStart=S.day;
+    story(chapterCard("Das schnelle Geld kam schnell. Aber Rico steht immer öfter vor deiner Tür, mit Leuten und mit etwas zum „Entspannen“. Du merkst kaum, wie du immer mehr davon brauchst, und das Geld verschwindet schneller, als es kommt."));
+    story({title:"Ricos Beteiligung", text:"Rico lächelt: „Wir haben dich eingeführt. Jetzt beteiligst du uns.“ Du merkst, dass sie dich von Anfang an nur abziehen wollten, aber du bist schon zu tief drin.", choices:[{label:"Zahlen (-500 $)", run:()=>{ S.money=Math.max(0,S.money-500); logS("Rico hat dich ausgenommen"); }}]});
+  }
+  if(k==="rueckweg"){
+    story(chapterCard("Du verpasst ein Casting. Dalton ruft dreimal an. Im Spiegel erkennst du dich kaum wieder. Dann steht Rick, dein Agent, vor der Tür: „Ich glaube an dich. Aber so nicht.“"));
+    story({title:"Der Tiefpunkt", text:"Du weißt, dass du aufhören musst. Rick kennt eine Klinik. Hilfe anzunehmen ist keine Schwäche, es ist der erste Schritt zurück.", choices:[
+      {label:"Hilfe annehmen: Klinik (-600 $)", need:600, run:()=>{ S.money-=600; S.sucht=25; S.energy=60; S.flags.helped=true; logS("Du hast Hilfe angenommen"); }},
+      {label:"Allein durchhalten (härter)", run:()=>{ S.sucht=Math.min(S.sucht,45); S.energy=Math.max(0,S.energy-40); logS("Du versuchst es allein"); }}]});
+  }
+  if(k==="durchbruch"){
+    if(S.path==="dark") story(chapterCard("Du bist nicht mehr der, der du warst, aber du kämpfst. Die Presse merkt, dass du zurück bist, und Daltons Nachrichten werden kürzer: „Ich sehe deinen Namen. Ich will mein Geld sehen.“"));
+    else {
+      story(chapterCard("Du bist kein Unbekannter mehr. Die Presse ruft an, und Daltons Nachrichten werden kürzer: „Ich sehe deinen Namen. Ich will mein Geld sehen.“"));
+      story({title:"Das Gerücht", text:"Dante streut ein Gerücht: Du hättest bei einem Casting betrogen. Reporter rufen an.", choices:[
+        {label:"Anwalt einschalten (-200 $)", need:200, run:()=>{ S.money-=200; logS("Du hast das Gerücht mit einem Anwalt gestoppt"); }},
+        {label:"Ignorieren (Ruhm -8)", run:()=>{ S.fame=Math.max(0,S.fame-8); logS("Das Gerücht hat dir geschadet"); }},
+        {label:"Öffentlich zurückschlagen (Risiko)", run:()=>{ if(chance(.5)){ S.fame+=10; logS("Dein Fernsehauftritt kam gut an"); } else { S.fame=Math.max(0,S.fame-12); logS("Dein Fernsehauftritt ging nach hinten los"); } }}]});
+    }
+  }
+  if(k==="premiere"){
+    story(chapterCard("Der große Moment rückt näher: die Premiere deines größten Films."));
+    story({title:"Daltons Angebot", text:"Dalton bittet dich zu sich: „Verkaufe mir 30 % deiner künftigen Gagen, und ich gebe dir sofort 3.000 $. Oder zahl allein, wenn du dich traust.“", choices:[
+      {label:"Anteile verkaufen (+3.000 $, Gagen -30 %)", run:()=>{ S.money+=3000; S.flags.share=true; logS("Du hast Dalton Anteile verkauft"); }},
+      {label:"Nein, ich zahle selbst", run:()=>{ S.skill+=2; S.fame+=3; logS("Du hast Daltons Angebot abgelehnt"); }}]});
+  }
+}
+/* Nächtliche Ereignisse (werden beim Schlafen aufgerufen) */
+function nightEvents(){
+  if(S.ck==="absturz") story({title:"Ricos Besuch", text:"Rico steht vor deiner Tür, mit Leuten und mit etwas zum „Entspannen“. „Komm, nur diese eine Nacht.“", choices:[
+    {label:"Mitgehen", run:()=>{ S.sucht=Math.min(100,S.sucht+15); S.money=Math.max(0,S.money-150); S.fame=Math.max(0,S.fame-2); logS("Du bist mit Rico losgezogen"); }},
+    {label:"Wegschicken", run:()=>{ S.sucht=Math.min(100,S.sucht+4); S.money=Math.max(0,S.money-100); logS("Du hast Rico weggeschickt"); }}]});
+  else if(S.ck==="rueckweg" && S.sucht>0 && chance(.35)) story({title:"Rückfallgefahr", text:"Eine Nachricht von Rico: „Wir vermissen dich. Komm vorbei, nur kurz.“", choices:[
+    {label:"Blockieren und durchatmen", run:()=>{ S.sucht=Math.max(0,S.sucht-3); S.fame+=1; logS("Du hast Rico blockiert"); }},
+    {label:"Hingehen", run:()=>{ S.sucht=Math.min(100,S.sucht+15); S.money=Math.max(0,S.money-200); logS("Rückfall"); }}]});
+}
+function endingText(){
+  let t=`Nach ${S.day} Tagen steht dein Name auf dem Plakat. Die Premiere ist ausverkauft, und du gewinnst deinen ersten Oscar.`;
+  if(S.path==="dark") t+= S.sucht<=20 ? "\n\nDu hast es aus dem Absturz herausgeschafft. Rico ist weg, und dein Name steht für das, was du danach getan hast." : "\n\nDer Kampf gegen die Sucht ist noch nicht vorbei, aber du kämpfst weiter, und du bist nicht mehr allein.";
+  else t+="\n\nDante sitzt in der letzten Reihe und klatscht trotzdem.";
+  t+= S.debt>0 ? `\n\nDalton bekommt die restlichen ${fmt(S.debt)} $ aus deiner ersten Gage. Du bist frei.` : "\n\nDu bist schuldenfrei.";
+  return t;
+}
+function renderStory(){
+  const box=$("phStory"); box.innerHTML="";
+  const rv=S.flags.rival==="crew"?"Crew (Dante, Rico)":S.flags.rival==="enemy"?"Gegner":"noch unbekannt";
+  const card=document.createElement("div"); card.className="job act";
+  card.innerHTML=`<h4>${chTitle()}</h4><p>🎯 ${CHAPTERS[S.ck].goal()}</p>`;
+  const info=document.createElement("div"); info.className="job";
+  info.innerHTML=`<h4>Schulden bei Dalton</h4><p><span class="p">${fmt(S.debt)} $ offen</span><br>${nextRate()}<br>Dante Vale: ${rv}${S.sucht>0?`<br>Abhängigkeit: ${S.sucht} %`:""}</p>`;
+  const lg=document.createElement("div"); lg.className="job";
+  lg.innerHTML="<h4>Verlauf</h4><p>"+(S.storyLog.length?S.storyLog.slice().reverse().map(x=>x.replace(/</g,"&lt;")).join("<br>"):"Noch nichts passiert.")+"</p>";
+  box.append(card,info,lg);
+}
+
 $("restartBtn").onclick=()=>{
   if(!confirm("Wirklich neu starten? Dein ganzer Fortschritt geht verloren.")) return;
   S=fresh(); try{ localStorage.removeItem("hollywood_save"); }catch(e){}
   ["end","phone","play","drawer"].forEach(i=>$(i).classList.remove("show","open"));
-  showScene("ankunft"); render(); save();
+  showScene("ankunft"); render(); save(); storyQ=[]; storyOpen=false; showIntro();
 };
 $("menuBtn").onclick=()=>$("drawer").classList.toggle("open");
 $("eyeBtn").onclick=()=>$("game").classList.toggle("nohud");
-$("again").onclick = ()=>{ $("end").classList.remove("show"); S=fresh(); showScene("ankunft"); render(); save(); };
+$("again").onclick = ()=>{ $("end").classList.remove("show"); S=fresh(); showScene("ankunft"); render(); save(); storyQ=[]; storyOpen=false; showIntro(); };
 
 if(!load()) S = fresh();
+["gesturestart","gesturechange","dblclick","contextmenu"].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
 buildVideos(); showScene(sceneKey); render();
 (function(){ const v=vids[sceneKey]; let go=false; const f=()=>{ if(go) return; go=true; startQueue(); }; v.addEventListener("canplaythrough",f,{once:true}); v.addEventListener("error",f,{once:true}); setTimeout(f,8000); })();
+if(!S.introDone) showIntro();
 </script>
 </body>
 </html>
