@@ -62,7 +62,14 @@
   #play.show { display:flex; }
   #pfall { position:absolute; inset:0; background:linear-gradient(160deg,#0e0e18,#4a4a8c); }
   #pv { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-  #play > *:not(#pv):not(#pfall) { position:relative; }
+  #play > *:not(#clips):not(#pfall):not(#miniBar) { position:relative; }
+  #play { touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+  #clips { position:absolute; inset:0; }
+  #clips video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .25s; }
+  #clips video.on { opacity:1; }
+  #miniBar { display:none; position:absolute; left:30%; right:30%; bottom:max(10px,env(safe-area-inset-bottom)); height:5px; background:rgba(255,255,255,.18); border-radius:3px; overflow:hidden; pointer-events:none; }
+  #miniBar i { display:block; height:100%; width:0; background:var(--gold); }
+  #play.playing #miniBar { display:block; }
   .pbox { background:var(--card); border-radius:14px; padding:12px 14px; backdrop-filter:blur(6px); text-align:center; }
   .bar { height:12px; background:rgba(255,255,255,.18); border-radius:6px; overflow:hidden; margin-top:8px; }
   .bar i { display:block; height:100%; width:0; background:var(--gold); }
@@ -99,10 +106,11 @@
     <div id="phJobs"></div>
   </div>
   <div id="play">
-    <div id="pfall"></div><video id="pv" muted playsinline preload="auto"></video>
-    <div class="pbox"><b id="pTitle"></b><div class="bar" id="pTime"><i></i></div></div>
-    <div class="pbox" id="pMidBox"><span id="pInfo"></span><div class="bar" id="pMeter"><i></i></div></div>
+    <div id="pfall"></div><div id="clips"></div>
+    <div class="pbox"><b id="pTitle"></b></div>
+    <div class="pbox" id="pMidBox"><span id="pInfo"></span></div>
     <div id="pBottom"></div>
+    <div id="miniBar"><i></i></div>
   </div>
   <div id="end"><h1 id="endT"></h1><div id="endX"></div><button class="go" id="again">Neues Leben starten</button></div>
 </div>
@@ -297,10 +305,10 @@ const OFFERS = [
 const PARTNERS = [
   {name:"Lena Hart",    label:"Neuling",           fameMul:.8,  help:.15,  minFame:0},
   {name:"Sofia Ruiz",   label:"Newcomerin",        fameMul:.9,  help:.12,  minFame:0},
-  {name:"Luna Star",   label:"Routinier",         fameMul:1.0, help:.08,  minFame:5},
-  {name:"Katrina Jade",   label:"Method-Actor",      fameMul:1.2, help:0,    minFame:12},
-  {name:"Alexis Texas",label:"A-List-Star",       fameMul:1.6, help:-.08, minFame:25},
-  {name:"Lisa Ann",  label:"Hollywood-Legende", fameMul:2.0, help:-.15, minFame:50},
+  {name:"Marco Vega",   label:"Routinier",         fameMul:1.0, help:.08,  minFame:5},
+  {name:"Tom Baxter",   label:"Method-Actor",      fameMul:1.2, help:0,    minFame:12},
+  {name:"Jade Sterling",label:"A-List-Star",       fameMul:1.6, help:-.08, minFame:25},
+  {name:"Victor Cole",  label:"Hollywood-Legende", fameMul:2.0, help:-.15, minFame:50},
 ];
 const pInfo = p => `${p.label} · Ruhm x${p.fameMul} · Tipps ${p.help>=0?"+":""}${Math.round(p.help*100)}%`;
 const SCENE_TYPES = [
@@ -427,49 +435,74 @@ function applyJob(j){
 }
 
 /* ---------- Interaktive Szene (Tippen) ---------- */
-let pl=null;
+/* Eine Szene besteht aus mehreren Clips. Je voller der kleine Balken, desto später der Clip:
+     Clip 1: <auftrag>_<szene>.mp4      (z. B. serie_1.mp4)
+     Clip 2: <auftrag>_<szene>_2.mp4    (z. B. serie_1_2.mp4)
+     Clip 3: <auftrag>_<szene>_3.mp4    (z. B. serie_1_3.mp4)
+   Fehlt ein späterer Clip, läuft der vorherige weiter. Die Szene endet erst, wenn der Balken voll ist.
+   Punkte hängen von der Zeit ab: fertig in PAR_SEC Sekunden = 100 Punkte, langsamer = weniger. */
+const CLIPS = 3, PAR_SEC = 8;
+let pl=null, clipEls=[], clipNow=-1;
+const clipUrl = (j,n,st) => SCENE_FOLDER+j.id+"_"+n+(st?"_"+(st+1):"")+".mp4";
+function showClip(st){
+  const v=clipEls[st]; if(!v || v.dataset.bad || st===clipNow) return;
+  clipEls.forEach((c,i)=>{
+    if(i===st){ c.classList.add("on"); c.currentTime=0; c.play().catch(()=>{}); }
+    else { c.classList.remove("on"); setTimeout(()=>{ if(!c.classList.contains("on")) c.pause(); },300); }
+  });
+  clipNow=st;
+}
 function openScene(){
   const a=S.active; if(!a) return;
   if(a.partner==null) return say("Wähle zuerst in der CastingApp (Handy) deinen Drehpartner.");
   if(S.energy<25) return say("Du bist zu müde. Schlaf erst.");
   const j=JOBS.find(x=>x.id===a.id), n=a.idx+1, pt=PARTNERS[a.partner];
-  const v=$("pv"); v.oncanplay=()=>{ v.style.display="block"; }; v.onerror=()=>{ v.style.display="none"; };
-  v.style.display="none"; v.src=SCENE_FOLDER+j.id+"_"+n+".mp4"; v.load();
+  $("clips").innerHTML=""; clipEls=[]; clipNow=-1;
+  for(let st=0; st<CLIPS; st++){
+    const v=document.createElement("video");
+    v.muted=true; v.loop=true; v.playsInline=true; v.preload="auto"; v.setAttribute("playsinline","");
+    v.onerror=()=>{ v.dataset.bad="1"; v.classList.remove("on"); };
+    v.src=clipUrl(j,n,st); $("clips").appendChild(v); clipEls.push(v);
+  }
+  showClip(0);
   $("pTitle").textContent=`${j.title}: Szene ${n}/${j.scenes.length}, ${j.scenes[a.idx]} (mit ${pt.name})`;
-  $("pTime").firstElementChild.style.width="0"; $("pMeter").firstElementChild.style.width="0";
-  $("pInfo").textContent="Tippe so schnell wie möglich, während die Szene läuft. Mehr Skill macht jeden Tipp stärker.";
+  $("miniBar").firstElementChild.style.width="0";
+  $("pInfo").textContent="Tippe irgendwo auf den Bildschirm. Der kleine Balken unten füllt sich, und neue Clips starten. Die Szene endet erst, wenn er voll ist. Je schneller, desto mehr Punkte.";
   $("pBottom").innerHTML='<button id="tap">START</button>';
   $("play").classList.remove("playing"); $("play").classList.add("show");
   $("tap").onclick=()=>beginScene(j);
 }
 function beginScene(j){
-  const a=S.active, v=$("pv");
+  const a=S.active;
   S.energy-=25;
-  const dur=clamp((v.duration&&isFinite(v.duration))?v.duration:8, 6, 12)*1000;
-  const target=18+j.need/3+a.idx*3;
-  pl={taps:0, start:performance.now(), dur, target};
-  $("play").classList.add("playing");
-  v.currentTime=0; v.play().catch(()=>{});
-  $("pBottom").innerHTML='<button id="tap">TIPPEN!</button>';
-  const t=$("tap");
-  t.onpointerdown=e=>{ e.preventDefault(); if(!pl) return; pl.taps++; const m=Math.min(100,pl.taps*(1+S.skill/60)*(1+PARTNERS[S.active.partner].help)/pl.target*100); $("pMeter").firstElementChild.style.width=m+"%"; $("pInfo").textContent=`Punkte: ${Math.round(m)}`; };
-  pl.timer=setInterval(()=>{
-    const e=performance.now()-pl.start;
-    $("pTime").firstElementChild.style.width=Math.min(100,e/pl.dur*100)+"%";
-    if(e>=pl.dur){ clearInterval(pl.timer); finishScene(j); }
-  },80);
+  pl={taps:0, start:performance.now(), target:18+j.need/3+a.idx*3};
+  $("play").classList.add("playing"); $("pBottom").innerHTML="";
+  $("miniBar").firstElementChild.style.width="0";
+  showClip(0);
 }
+function tapScene(e){
+  if(!pl) return;
+  e.preventDefault();
+  pl.taps++;
+  const m=Math.min(100, pl.taps*(1+S.skill/60)*(1+PARTNERS[S.active.partner].help)/pl.target*100);
+  $("miniBar").firstElementChild.style.width=m+"%";
+  showClip(Math.min(CLIPS-1, Math.floor(m/(100/CLIPS))));
+  if(m>=100) finishScene(JOBS.find(x=>x.id===S.active.id));
+}
+$("play").addEventListener("pointerdown", tapScene);
 function finishScene(j){
-  const a=S.active, v=$("pv");
-  const score=Math.round(Math.min(100,pl.taps*(1+S.skill/60)*(1+PARTNERS[a.partner].help)/pl.target*100)); pl=null;
-  v.pause(); $("play").classList.remove("playing");
+  const a=S.active;
+  const sec=(performance.now()-pl.start)/1000;
+  const score=clamp(Math.round(PAR_SEC/sec*100),20,100); pl=null;
+  $("play").classList.remove("playing");
   a.scores.push(score); a.idx++;
   const stars = score>=85?"⭐⭐⭐":score>=60?"⭐⭐":score>=35?"⭐":"–";
   const done = a.idx>=j.scenes.length;
-  $("pInfo").textContent=`Szene geschafft: ${score} Punkte ${stars}`;
-  $("pBottom").innerHTML='<button id="tap" style="font-size:20px">'+(done?"Auftrag abschließen":"Weiter")+'</button>';
+  $("pInfo").textContent=`Szene geschafft in ${sec.toFixed(1)} s: ${score} Punkte ${stars}`;
+  $("pBottom").innerHTML='<button id="tap" style="font-size:20px" disabled>'+(done?"Auftrag abschließen":"Weiter")+'</button>';
+  setTimeout(()=>{ const t=$("tap"); if(t) t.disabled=false; },800);
   $("tap").onclick=()=>{
-    $("play").classList.remove("show"); $("pv").removeAttribute("src");
+    $("play").classList.remove("show"); $("clips").innerHTML=""; clipEls=[];
     if(done){
       const avg=Math.round(a.scores.reduce((x,y)=>x+y,0)/a.scores.length);
       const pay=Math.round(j.pay*(.4+avg/100*.9)), f=Math.round(j.fame*(.3+avg/100)*PARTNERS[a.partner].fameMul), sk=Math.max(1,Math.round(avg/20));
