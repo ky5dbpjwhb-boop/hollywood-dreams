@@ -635,16 +635,16 @@ function applyJob(j){
      Clip 2: <auftrag>_<szene>_2.mp4    (z. B. serie_1_2.mp4)
      Clip 3: <auftrag>_<szene>_3.mp4    (z. B. serie_1_3.mp4)
    Fehlt ein späterer Clip, läuft der vorherige weiter.
-   Tempo: ohne Tippen läuft das Video mit RATE_MIN (0,75x), beim schnellen Tippen bis RATE_MAX (1,5x).
+   Tempo: ohne Tippen läuft das Video ganz normal mit RATE_MIN (1x), beim schnellen Tippen bis RATE_MAX (2x).
    Die Szene endet erst, wenn du oben rechts auf "Fertig" drückst. Punkte = durchschnittliches Tempo,
    wenig Zeit (unter MIN_SEC Sekunden) gibt Abzug. STAGE_SEC: so viel "Tempo-Zeit" braucht der nächste Clip. */
-const CLIPS = 3, RATE_MIN = .75, RATE_MAX = 1.5, TAP_GAIN = .16, DECAY_SEC = 1.8, STAGE_SEC = 5, MIN_SEC = 8;
+const CLIPS = 3, RATE_MIN = 1, RATE_MAX = 2, TAP_GAIN = .16, DECAY_SEC = 1.8, STAGE_SEC = 5, MIN_SEC = 8;
 let pl=null, clipEls=[], clipNow=-1;
 const clipUrl = (j,n,st) => SCENE_FOLDER+j.id+"_"+n+(st?"_"+(st+1):"")+".mp4";
 function showClip(st){
   const v=clipEls[st]; if(!v || v.dataset.bad || st===clipNow) return;
   clipEls.forEach((c,i)=>{
-    if(i===st){ c.classList.add("on"); c.currentTime=0; c.playbackRate=pl?pl.rate:1; c.play().catch(()=>{}); }
+    if(i===st){ c.classList.add("on"); c.currentTime=0; c.playbackRate=pl?pl.rate:1; if(pl) pl.applied=pl.rate; c.play().catch(()=>{}); }
     else { c.classList.remove("on"); setTimeout(()=>{ if(!c.classList.contains("on")) c.pause(); },300); }
   });
   clipNow=st;
@@ -664,7 +664,7 @@ function openScene(){
   showClip(0);
   $("pTitle").textContent=`${j.title}: Szene ${n}/${j.scenes.length}, ${j.scenes[a.idx]} (mit ${pt.name})`;
   $("miniBar").firstElementChild.style.width="0";
-  $("pInfo").textContent="Tippe schnell auf den Bildschirm: Je schneller du tippst, desto schneller läuft das Video (0,75x bis 1,5x). Neue Clips starten, wenn du richtig Tempo machst. Die Szene läuft, bis du oben rechts auf „Fertig“ drückst. Je höher dein Tempo, desto mehr Punkte.";
+  $("pInfo").textContent="Tippe schnell auf den Bildschirm: Je schneller du tippst, desto schneller läuft das Video (1x bis 2x). Neue Clips starten, wenn du richtig Tempo machst. Die Szene läuft, bis du oben rechts auf „Fertig“ drückst. Je höher dein Tempo, desto mehr Punkte.";
   $("pBottom").innerHTML='<button id="tap">START</button>';
   $("play").classList.remove("playing"); $("play").classList.add("show");
   $("tap").onclick=()=>beginScene(j);
@@ -686,7 +686,8 @@ function sceneLoop(t){
   pl.avgAcc+=pl.i*dt; pl.prog+=pl.i*dt;
   const target=RATE_MIN+(RATE_MAX-RATE_MIN)*(pl.i*pl.i*(3-2*pl.i));
   pl.rate+=(target-pl.rate)*Math.min(1,dt*10);
-  const v=clipEls[clipNow]; if(v) v.playbackRate=pl.rate;
+  const v=clipEls[clipNow], r=Math.round(pl.rate*20)/20;
+  if(v && r!==pl.applied){ v.playbackRate=r; pl.applied=r; }   /* nur in 0,05er-Schritten ändern: das läuft ruhiger */
   showClip(Math.min(CLIPS-1, Math.floor(pl.prog/STAGE_SEC)));
   $("miniBar").firstElementChild.style.width=(pl.i*100)+"%";
   pl.raf=requestAnimationFrame(sceneLoop);
