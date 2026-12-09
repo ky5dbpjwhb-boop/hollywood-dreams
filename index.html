@@ -180,9 +180,9 @@ const $ = id => document.getElementById(id);
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const chance = p => Math.random() < p;
 
-function fresh(){ return { day:1, money:600, energy:100, fame:0, skill:5, role:null, active:null, apps:{}, contacts:0, items:{}, netDay:{}, name:"", chap:1, ck:"ankunft", path:null, sucht:0, crewJobs:0, absturzStart:0, debt:5000, payIdx:0, flags:{}, done:{}, jobsDone:0, storyLog:[], introDone:false, fail:false, phone:{msgs:[{f:"agent",t:"Hi, hier ist Rick, dein Agent. Sobald es Rollen gibt, schreibe ich dir. Du entscheidest, ob du annimmst, mit wem du drehst und welche Szene."}], offer:null, step:null, partners:[], unread:1}, log:"Du landest in Los Angeles. Ein Koffer, 600 Dollar und ein großer Traum: Schauspieler werden." }; }
+function fresh(){ return { day:1, money:600, energy:100, fame:0, skill:5, role:null, active:null, apps:{}, contacts:0, items:{}, netDay:{}, name:"", storyV:2, chap:1, ck:"ankunft", path:null, sucht:0, crewJobs:0, absturzStart:0, debt:0, payIdx:0, flags:{}, done:{}, jobsDone:0, storyLog:[], introDone:false, fail:false, phone:{msgs:[], offer:null, step:null, partners:[], unread:0}, log:"Du landest in Los Angeles. Ein Koffer, 600 Dollar und ein Plan: Du willst in der Branche ganz nach oben." }; }
 function save(){ try{ localStorage.setItem("hollywood_save", JSON.stringify({S, sceneKey})); }catch(e){} }
-function load(){ try{ const d = JSON.parse(localStorage.getItem("hollywood_save")); if(d && d.S){ S=d.S; if(!S.phone) S.phone={msgs:[],offer:null,step:null,partners:[],unread:0}; if(S.role===true||S.role===false) S.role=null; if(!S.apps) S.apps={}; if(!S.active) S.active=null;
+function load(){ try{ const d = JSON.parse(localStorage.getItem("hollywood_save")); if(d && d.S && d.S.storyV===2){ S=d.S; if(!S.phone) S.phone={msgs:[],offer:null,step:null,partners:[],unread:0}; if(S.role===true||S.role===false) S.role=null; if(!S.apps) S.apps={}; if(!S.active) S.active=null;
     if(S.chap===undefined){ /* alter Spielstand ohne Story */
       S.chap=1; S.flags={}; S.done={}; S.jobsDone=0; S.storyLog=[]; S.introDone=true; S.fail=false; S.name=S.name||"Du";
       S.payIdx=PAYMENTS.filter(p=>p.day<S.day).length; S.debt=5000-PAYMENTS.slice(0,S.payIdx).reduce((a,p)=>a+p.amt,0);
@@ -242,15 +242,13 @@ function actions(){
   const A = [];
   const go = (key,label) => A.push({label, go:true, run:()=>{ showScene(key); say(`Du bist jetzt: ${SCENES[key].name}.`); }});
   if(sceneKey==="ankunft"){
-    A.push({label:"Taxi zum Apartment", sub:"-30 $", run:()=>{ S.money-=30; showScene("apartment"); makeOffer(true); say("Dein winziges Apartment in Hollywood. Miete: 200 $ alle 7 Tage. Dein Handy vibriert: Nachricht von deinem Agenten."); }});
+    A.push({label:"Taxi zum Apartment", sub:"-30 $", run:()=>{ S.money-=30; showScene("apartment"); say("Dein winziges Apartment in Hollywood. Miete: 200 $ alle 7 Tage. Du kennst hier niemanden. Fang mit Aufträgen in der CastingApp an."); }});
   }
   if(sceneKey==="apartment"){
     A.push({label:"Schlafen", sub:"neuer Tag", run:sleep});
-    if(S.sucht>0) A.push({label:"💪 Entzug durchhalten", sub:"-20 Energie, Abhängigkeit -8", run:()=>{ if(!need(20))return; S.energy-=20; S.sucht=Math.max(0,S.sucht-8); say(`Eine harte Stunde, aber du hältst durch. Abhängigkeit: ${S.sucht} %.`); }});
     A.push({label:"Text lernen", sub:"-15 Energie, +Skill", run:()=>{ if(!need(15))return; S.energy-=15; S.skill+=2; say("Du übst vor dem Spiegel. Skill +2."); }});
   }
   if(sceneKey==="schule"){
-    if(S.sucht>0) A.push({label:"🗣 Gruppengespräch", sub:"-30 $, -10 Energie, Abhängigkeit -12", run:()=>{ if(!need(10)||!pay(30))return; S.energy-=10; S.sucht=Math.max(0,S.sucht-12); say(`Im Gespräch merkst du, dass du nicht allein bist. Abhängigkeit: ${S.sucht} %.`); }});
     A.push({label:"Schauspielkurs", sub:"-50 $, -25 Energie, +Skill", run:()=>{ if(!need(25)||!pay(50))return; S.energy-=25; S.skill+=6; say("Der Coach lobt deine Improvisation. Skill +6."); }});
     A.push({label:"Monolog üben", sub:"-15 Energie, +Skill", run:()=>{ if(!need(15))return; S.energy-=15; S.skill+=3; say("Dein Monolog sitzt besser. Skill +3."); }});
   }
@@ -263,6 +261,7 @@ function actions(){
   }
   if(sceneKey==="casting"){
     A.push({label:"Zum Casting gehen", sub:"-20 Energie", run:()=>{
+      if(!S.flags.agent) return say("Ohne Agentin lässt dich hier niemand rein. Such dir auf Partys Kontakte.");
       if(S.role || S.phone.offer) return say("Du hast schon ein Angebot oder eine Rolle. Schau auf dein Handy oder geh zum Dreh.");
       if(!need(20))return; S.energy-=20;
       const p = clamp(.15 + S.skill/120 + S.fame/250 + S.contacts*.05 + itemBonus(), .1, .85);
@@ -279,19 +278,14 @@ function actions(){
       const p = clamp(.3 + S.skill/100 + r.partner.help + r.scene.mod - S.sucht/300, .2, .95);
       const good = chance(p);
       S.role=null; S.jobsDone=(S.jobsDone||0)+1;
-      if(good){ const pay=Math.round(r.pay*r.scene.payMul*(S.flags.share?.7:1)), f=Math.round(r.fame*r.partner.fameMul*r.scene.fameMul); S.money+=pay; S.fame+=f; S.contacts+=chance(.4)?1:0; say(`${r.title}: ${r.scene.name} mit ${r.partner.name} sitzt perfekt! +${pay} $, Ruhm +${f}.`); }
+      if(good){ const pay=Math.round(r.pay*r.scene.payMul*payMul()), f=Math.round(r.fame*r.partner.fameMul*r.scene.fameMul); S.money+=pay; S.fame+=f; S.contacts+=chance(.4)?1:0; say(`${r.title}: ${r.scene.name} mit ${r.partner.name} sitzt perfekt! +${pay} $, Ruhm +${f}.`); }
       else { const pay=Math.round(r.pay*.4); S.money+=pay; S.fame+=1; say(`${r.title}: Die Szene mit ${r.partner.name} war chaotisch. Nur ${pay} $, Ruhm +1.`); }
     }});
   }
   if(sceneKey==="party"){
-    if(S.path==="dark" && S.ck==="kreis") A.push({label:"🌃 Mit der Crew losziehen", sub:"-20 Energie, schnelles Geld", run:()=>{
-      if(!need(20))return; S.energy-=20;
-      const gain=150+Math.floor(Math.random()*250); S.money+=gain; S.crewJobs++; S.sucht=Math.min(100,S.sucht+6);
-      if(chance(.25)){ S.fame=Math.max(0,S.fame-2); say(`Die Nacht bringt ${gain} $, aber auch Ärger. Ruhm -2. (${S.crewJobs}/3)`); }
-      else say(`Schnelles Geld: +${gain} $. Rico reicht dir etwas zum „Entspannen“. (${S.crewJobs}/3)`);
-    }});
     A.push({label:"Networken", sub:"-40 $, -20 Energie", run:()=>{
       if(!need(20)||!pay(40))return; S.energy-=20;
+      if(S.ck==="party" && !S.flags.agent){ agentMeeting(); return; }
       if(chance(.55)){ S.contacts++; S.fame+=2; say(`Du lernst einen Produzenten kennen. Kontakte: ${S.contacts}.`); }
       else say("Nur Smalltalk. Heute nichts Neues.");
     }});
@@ -315,23 +309,11 @@ function say(t){ S.log=t; render(); save(); checkEnd(); checkChapter(); }
 function sleep(){
   S.day++; S.energy=Math.max(40,100-Math.round(S.sucht/3)); let msg="Neuer Tag. Du bist ausgeruht.";
   if((S.day-1)%RENT_EVERY===0){ S.money-=RENT; msg+=` Miete bezahlt: -${RENT} $.`; }
-  const pm=PAYMENTS[S.payIdx];
-  if(pm){
-    if(S.day>=pm.day){
-      if(S.money>=pm.amt){ S.money-=pm.amt; S.debt-=pm.amt; S.payIdx++; msg+=` Dalton hat Rate ${S.payIdx}/${PAYMENTS.length} eingezogen: -${fmt(pm.amt)} $.`; logS(`Rate ${S.payIdx}/${PAYMENTS.length} bezahlt`);
-        if(S.payIdx>=PAYMENTS.length) story({title:"Schuldenfrei", text:"Die letzte Rate ist bezahlt. Dalton nickt: „Du hast es ernst gemeint.“\n\nJetzt gehört jeder Dollar dir."}); }
-      else S.fail=true;
-    } else if(pm.day-S.day<=3) msg+=` ⚠ Rate fällig in ${pm.day-S.day} Tagen: ${fmt(pm.amt)} $.`;
-  }
-  if(chance(.15)){ S.money+=100; msg+=" Ein Freund zahlt dir 100 $ zurück."; }
-  else if(chance(.12)){ S.money-=60; msg+=" Dein Handy ist kaputt gegangen: -60 $."; }
-  if(!S.role && !S.phone.offer && (S.day===2 || chance(.5+S.contacts*.05))){ makeOffer(); msg+=" Dein Agent hat dir geschrieben."; }
+  if(S.flags.agent && !S.role && !S.phone.offer && (S.day===2 || chance(.5+S.contacts*.05))){ makeOffer(); msg+=" Dein Agent hat dir geschrieben."; }
   nightEvents();
   say(msg);
 }
 function checkEnd(){
-  if(S.fail)      return end("Dalton kassiert alles", `Die Rate war nicht bezahlt. Dalton nimmt dir alles. Nach ${S.day} Tagen fliegst du nach Hause.`);
-  if(S.sucht>=100) return end("Abgestürzt", `Nach ${S.day} Tagen hast du alles verloren: Rollen, Geld und deine Freunde. Rick kommt zu spät. Das war nicht das Ende, das du wolltest.\n\nDu kannst neu starten und es anders machen.`);
   if(S.fame>=100) return end("Du bist ein Star! 🏆", endingText());
   if(S.money<0)   return end("Pleite", `Nach ${S.day} Tagen kannst du die Miete nicht mehr zahlen. Du fliegst zurück nach Hause.`);
   if(S.day>MAX_DAYS) return end("Zeit abgelaufen", `Dein Visum ist abgelaufen. Ruhm: ${S.fame}/100. Beim nächsten Mal klappt's.`);
@@ -340,11 +322,11 @@ function end(t,x){ $("endT").textContent=t; $("endX").textContent=x; $("end").cl
 
 /* ---------- Anzeige ---------- */
 function render(){
-  $("stats").innerHTML = [["Tag",S.day+"/"+MAX_DAYS],["Geld","$"+S.money],["Energie",S.energy],["Ruhm",S.fame+"/100"],["Schuld","$"+S.debt],...(S.sucht>0?[["Sucht",S.sucht+"%"]]:[])]
+  $("stats").innerHTML = [["Tag",S.day+"/"+MAX_DAYS],["Geld","$"+S.money],["Energie",S.energy],["Ruhm",S.fame+"/100"],...(S.debt>0?[["Schuld","$"+S.debt]]:[]),...(S.sucht>0?[["Sucht",S.sucht+"%"]]:[])]
     .map(([a,b])=>`<div class="st">${a}<b>${b}</b></div>`).join("");
   let r = RANKS[0][1]; for(const [min,n] of RANKS) if(S.fame>=min) r=n;
   $("rank").textContent = `${r}  ·  Skill ${S.skill}  ·  Kontakte ${S.contacts}${S.role?"  ·  Dreh: "+S.role.title:""}${S.active?"  ·  Auftrag: "+S.active.title:""}`;
-  $("goal").textContent = `${chTitle()}\n🎯 ${CHAPTERS[S.ck].goal()}\n${nextRate()}`; $("goal").style.whiteSpace="pre-line";
+  $("goal").textContent = `${chTitle()}\n🎯 ${CHAPTERS[S.ck].goal()}${nextRate()?"\n"+nextRate():""}`; $("goal").style.whiteSpace="pre-line";
   const u=S.phone.unread; $("badge").style.display=u?"flex":"none"; $("badge").textContent=u;
   $("title").textContent = SCENES[sceneKey].name;
   $("text").textContent = S.log;
@@ -361,21 +343,20 @@ function render(){
 
 /* ---------- Handy / Agent ---------- */
 const OFFERS = [
-  {title:"Werbespot Zahnpasta", pay:200, fame:3, minFame:0},
-  {title:"Nebenrolle in 'Sunset Cops'", pay:300, fame:6, minFame:0},
-  {title:"Indie-Drama 'Staubige Straßen'", pay:250, fame:9, minFame:0},
-  {title:"Komödie 'Hochzeit mit Hindernissen'", pay:400, fame:8, minFame:8},
-  {title:"Horrorfilm 'Das Haus am See'", pay:350, fame:8, minFame:8},
-  {title:"Actionfilm 'Dark Harbor'", pay:550, fame:12, minFame:20},
-  {title:"Blockbuster 'Galaxy Wars'", pay:1000, fame:20, minFame:45},
+  {title:"Fotoshooting für ein Online-Magazin", pay:150, fame:3, minFame:0},
+  {title:"Nebenrolle in „Neon Nights“", pay:250, fame:5, minFame:0},
+  {title:"Studio-Produktion „Velvet Hour“", pay:350, fame:8, minFame:8},
+  {title:"Gastauftritt in einer Webserie", pay:400, fame:8, minFame:8},
+  {title:"Hauptrolle „Midnight Desire“", pay:900, fame:12, minFame:20},
+  {title:"Starproduktion „Golden Hour“", pay:2000, fame:20, minFame:45},
 ];
 const PARTNERS = [
   {name:"Lena Hart",    label:"Neuling",           fameMul:.8,  help:.15,  minFame:0},
   {name:"Sofia Ruiz",   label:"Newcomerin",        fameMul:.9,  help:.12,  minFame:0},
-  {name:"Marco Vega",   label:"Routinier",         fameMul:1.0, help:.08,  minFame:5},
-  {name:"Tom Baxter",   label:"Method-Actor",      fameMul:1.2, help:0,    minFame:12},
+  {name:"Mia Vega",     label:"Routinierte",       fameMul:1.0, help:.08,  minFame:5},
+  {name:"Tessa Baxter",  label:"Method-Schauspielerin", fameMul:1.2, help:0,    minFame:12},
   {name:"Jade Sterling",label:"A-List-Star",       fameMul:1.6, help:-.08, minFame:25},
-  {name:"Victor Cole",  label:"Hollywood-Legende", fameMul:2.0, help:-.15, minFame:50},
+  {name:"Victoria Cole",label:"Hollywood-Legende", fameMul:2.0, help:-.15, minFame:50},
 ];
 const pInfo = p => `${p.label} · Ruhm x${p.fameMul} · Tipps ${p.help>=0?"+":""}${Math.round(p.help*100)}%`;
 const SCENE_TYPES = [
@@ -387,7 +368,7 @@ const SCENE_TYPES = [
 const ph = () => S.phone;
 function pushMsg(f,t){ ph().msgs.push({f,t}); if(ph().msgs.length>40) ph().msgs.shift(); }
 function makeOffer(first){
-  if(S.role || ph().offer) return;
+  if(S.role || ph().offer || !S.flags.agent) return;
   const pool = OFFERS.filter(o=>o.minFame<=S.fame);
   const o = pool[Math.floor(Math.random()*pool.length)];
   ph().offer = o; ph().step="offer"; ph().unread++;
@@ -422,26 +403,25 @@ function phoneAnswer(kind, i){
 }
 function renderPhone(){
   const P=ph(), c=$("chat");
-  c.innerHTML=P.msgs.map(m=>`<div class="m ${m.f}">${m.t}</div>`).join("");
+  c.innerHTML=P.msgs.length?P.msgs.map(m=>`<div class="m ${m.f}">${m.t}</div>`).join(""):'<div class="none" style="text-align:center;color:var(--mut);margin-top:30px">Noch keine Nachrichten. Du kennst hier noch niemanden.</div>';
   c.scrollTop=c.scrollHeight;
   const b=$("phBtns"); b.innerHTML="";
   const add=(label,fn,cls)=>{ const e=document.createElement("button"); if(cls) e.className=cls; e.innerHTML=label; e.onclick=fn; b.appendChild(e); };
   if(P.step==="offer"){ add("✅ Annehmen",()=>phoneAnswer("yes"),"go"); add("❌ Ablehnen",()=>phoneAnswer("no")); }
   else if(P.step==="partner"){ PARTNERS.forEach((p,i)=>{ const lock=S.fame<p.minFame; add(`${p.name}<small>${lock?"🔒 ab Ruhm "+p.minFame:pInfo(p)}</small>`,()=>phoneAnswer("p",i)); if(lock) b.lastChild.disabled=true; }); }
   else if(P.step==="scene"){ SCENE_TYPES.forEach((s,i)=>add(`${s.name}<small>${s.info}</small>`,()=>phoneAnswer("s",i))); }
-  else b.innerHTML = '<div class="none">' + (S.role?"Dreh ist vereinbart. Geh zum Filmset.":"Keine offenen Angebote.") + '</div>';
+  else b.innerHTML = '<div class="none">' + (!S.flags.agent?"Du kennst noch niemanden. Such dir Kontakte auf Partys.":S.role?"Dreh ist vereinbart. Geh zum Filmset.":"Keine offenen Angebote.") + '</div>';
 }
 /* ---------- Handy-Start & Apps ---------- */
 let phView="home";
 const APPS=[
-  {id:"agent",   name:"Nachrichten", ico:"💬", c:"linear-gradient(160deg,#5be37d,#1fa84a)", view:"phAgent",   title:"💬 Rick Moretti (Agent)", badge:()=>ph().unread},
+  {id:"agent",   name:"Nachrichten", ico:"💬", c:"linear-gradient(160deg,#5be37d,#1fa84a)", view:"phAgent",   title:"💬 Marla Voss (Agentin)", badge:()=>ph().unread},
   {id:"jobs",    name:"CastingApp",  ico:"🎬", c:"linear-gradient(160deg,#ffb04c,#e5502c)", view:"phJobs",    title:"🎬 CastingApp"},
   {id:"story",   name:"Story",       ico:"📖", c:"linear-gradient(160deg,#b184ff,#5b3fd1)", view:"phStory",   title:"📖 Story"},
   {id:"bank",    name:"Bank",        ico:"🏦", c:"linear-gradient(160deg,#4fd3e8,#1d6fb8)", view:"phBank",    title:"🏦 Bank"},
   {id:"web",     name:"Internet",    ico:"🌐", c:"linear-gradient(160deg,#6fb7ff,#2a62d9)", view:"phWeb",     title:"🌐 Internet"},
   {id:"cal",     name:"Kalender",    ico:"📅", c:"linear-gradient(160deg,#ffffff,#d6d6e2)", view:"phCal",     title:"📅 Kalender"},
   {id:"contacts",name:"Kontakte",    ico:"👥", c:"linear-gradient(160deg,#a8aebb,#5d6472)", view:"phContacts",title:"👥 Kontakte"},
-  {id:"help",    name:"Hilfe",       ico:"🤝", c:"linear-gradient(160deg,#ff8db3,#d93a78)", view:"phHelp",    title:"🤝 Hilfe", show:()=>S.sucht>0},
 ];
 function phStatus(){ $("phStatus").innerHTML=`<span>Tag ${S.day}</span><span>🔋 ${S.energy}%</span>`; }
 function setView(v){
@@ -486,7 +466,7 @@ $("phone").onclick=e=>{ if(e.target===$("phone")) closePhone(); };
 let webPage=null;
 const SHOP=[
   {id:"buch",    name:"Buch: Method Acting", desc:"Skill +4 (einmalig)", price:60,  once:true,  apply:()=>{ S.skill+=4; }},
-  {id:"anzug",   name:"Eleganter Anzug / Kleid", desc:"Bewerbungs- und Casting-Chancen +8 %", price:350, once:true},
+  {id:"anzug",   name:"Eleganter Anzug", desc:"Bewerbungs- und Casting-Chancen +8 %", price:350, once:true},
   {id:"headshots",name:"Profi-Headshots", desc:"Chancen +5 %, Ruhm +2", price:200, once:true, apply:()=>{ S.fame+=2; }},
   {id:"mikro",   name:"Kopfhörer + Mikrofon", desc:"Online-Sprechaufträge zahlen +50 %", price:120, once:true},
   {id:"coach",   name:"Schauspiel-Coach (1 Stunde)", desc:"Skill +3, -10 Energie (wiederholbar)", price:100, once:false, apply:()=>{ S.skill+=3; S.energy=Math.max(0,S.energy-10); }},
@@ -504,12 +484,13 @@ function newsLines(){
   const n=S.name||"Ein Neuling", L=[];
   if(S.fame<10) L.push(`Wer ist ${n}? Ein Neuling sucht sein Glück in Hollywood.`);
   if(S.fame>=10) L.push(`Newcomer ${n} fällt bei Castings auf.`);
-  if(S.fame>=30) L.push(`Gerücht: Bekommt ${n} bald eine Serienhauptrolle?`);
-  if(S.fame>=60) L.push(`${n}: Der nächste große Star?`);
-  if(S.path==="dark" && S.sucht>0) L.push("Wilde Partys: Wer steckt hinter der Crew um Dante Vale?");
-  if(S.path==="dark" && S.sucht>=40) L.push(`Sorge um ${n}? Auffällig müde bei Terminen.`);
-  if(S.path==="clean" && S.fame>=40) L.push(`Dante Vale über ${n}: „Überschätzt.“`);
-  L.push("Kinokasse: „Dark Harbor“ sorgt für volle Säle.","Investor Dalton hält sich bedeckt.");
+  if(S.fame>=30) L.push(`Gerücht: Bekommt ${n} bald eine große Hauptrolle?`);
+  if(S.fame>=60) L.push(`${n}: Der nächste große Star der Branche?`);
+  if(S.flags.agent) L.push(`Agentin ${AGENT} bringt neue Gesichter in die Branche.`);
+  if(S.flags.rival==="enemy" && S.fame>=40) L.push(`Dante Vale über ${n}: „Überschätzt.“`);
+  if(S.flags.rival==="friend") L.push(`Dante Vale und ${n}: Das neue Traumteam am Set?`);
+  if(S.flags.kessler==="signed") L.push(`Produzent Kessler sichert sich ${n} mit einem Exklusivvertrag.`);
+  L.push("Kinokasse: „Midnight Desire“ sorgt für volle Säle.","Die Golden Awards: Wer wird bester Newcomer?");
   return L;
 }
 const WEB={
@@ -568,32 +549,26 @@ function renderWeb(){
 }
 
 function card(html,cls){ const d=document.createElement("div"); d.className="job"+(cls?" "+cls:""); d.innerHTML=html; return d; }
-function debtFree(){ story({title:"Schuldenfrei", text:"Die letzte Rate ist bezahlt. Dalton nickt: „Du hast es ernst gemeint.“\n\nJetzt gehört jeder Dollar dir."}); }
+function debtFree(){ }
 function renderBank(){
   const box=$("phBank"); box.innerHTML="";
-  const pm=PAYMENTS[S.payIdx], rent=1+7*Math.ceil(S.day/7);
+  const rent=1+7*Math.ceil(S.day/7);
   box.append(
     card(`<h4>Kontostand</h4><p style="font-size:30px;font-weight:700;color:var(--text);margin:0">${fmt(S.money)} $</p>`,"act"),
-    card(`<h4>Schulden bei Dalton</h4><p><span class="p">${fmt(S.debt)} $ offen</span><br>${nextRate()}</p>`),
     card(`<h4>Miete</h4><p>${RENT} $ alle ${RENT_EVERY} Tage. Nächste Miete an Tag ${rent}.</p>`)
   );
-  if(pm){
-    const b=document.createElement("button"); b.className="go"; b.textContent=`Rate jetzt zahlen (${fmt(pm.amt)} $)`;
-    if(S.money<pm.amt) b.disabled=true;
-    b.onclick=()=>{ S.money-=pm.amt; S.debt-=pm.amt; S.payIdx++; logS(`Rate ${S.payIdx}/${PAYMENTS.length} vorzeitig bezahlt`); if(S.payIdx>=PAYMENTS.length) debtFree(); say(`Rate ${S.payIdx}/${PAYMENTS.length} bezahlt.`); renderBank(); };
-    box.appendChild(b);
-  }
 }
 function renderCal(){
   const box=$("phCal"); box.innerHTML="";
   const rent=1+7*Math.ceil(S.day/7);
   box.append(card(`<h4>Heute: Tag ${S.day} von ${MAX_DAYS}</h4><p>Noch ${Math.max(0,MAX_DAYS-S.day)} Tage, bis dein Visum abläuft.<br>Nächste Miete: Tag ${rent}.</p>`,"act"));
-  box.append(card("<h4>Raten an Dalton</h4><p>"+PAYMENTS.map((p,i)=>`${i<S.payIdx?"✅":"⏳"} Tag ${p.day}: ${fmt(p.amt)} $`).join("<br>")+"</p>"));
 }
 function renderContacts(){
   const box=$("phContacts"); box.innerHTML="";
-  box.append(card(`<h4>Rick Moretti</h4><p>Dein Agent. Schreibt dir Angebote.</p>`),card(`<h4>Mr. Dalton</h4><p>Dein Geldgeber. ${nextRate()}.</p>`));
-  if(S.flags.rival) box.append(card(`<h4>Dante Vale</h4><p>${S.flags.rival==="crew"?"Gehört zur Crew um Rico.":"Dein Rivale."}</p>`));
+  if(!S.flags.agent && !S.flags.rival) box.append(card("<h4>Noch niemand</h4><p>Du kennst hier noch niemanden. Such dir Kontakte auf Partys.</p>"));
+  if(S.flags.agent) box.append(card(`<h4>${AGENT}</h4><p>Deine Agentin. Schickt dir Angebote.</p>`));
+  if(S.flags.rival) box.append(card(`<h4>Dante Vale</h4><p>${S.flags.rival==="friend"?"Dein Verbündeter.":"Dein Rivale."}</p>`));
+  if(S.flags.kessler) box.append(card(`<h4>Mr. Kessler</h4><p>Der mächtige Produzent.</p>`));
   PARTNERS.forEach(p=>box.append(card(`<h4>${p.name}</h4><p>${S.fame<p.minFame?"🔒 ab Ruhm "+p.minFame:pInfo(p)}</p>`)));
 }
 function renderHelp(){
@@ -608,11 +583,11 @@ function renderHelp(){
 /* Videos der Auftragsszenen: videos/szenen/<auftrag-id>_<nr>.mp4  (z. B. serie_1.mp4, serie_2.mp4, serie_3.mp4) */
 const SCENE_FOLDER = "videos/szenen/";
 const JOBS = [
-  {id:"werbung", title:"Werbespot 'Frische Brise'", pay:300, fame:4, need:0, minFame:0, scenes:["Der Auftritt","Das Lächeln"]},
-  {id:"serie", title:"Serie 'Sunset Cops'", pay:700, fame:8, need:12, minFame:0, scenes:["Das Verhör","Die Verfolgung","Der Showdown"]},
-  {id:"drama", title:"Indie-Drama 'Staubige Straßen'", pay:600, fame:11, need:18, minFame:5, scenes:["Der Streit","Der Abschied","Die Tränen"]},
-  {id:"action", title:"Actionfilm 'Dark Harbor'", pay:1500, fame:18, need:35, minFame:20, scenes:["Die Flucht","Der Kampf","Die Explosion","Das Finale"]},
-  {id:"blockbuster", title:"Blockbuster 'Galaxy Wars'", pay:4000, fame:35, need:60, minFame:45, scenes:["Ankunft","Das Duell","Die Rettung","Der Sieg"]},
+  {id:"werbung", title:"Fotoshooting für ein Online-Magazin", pay:150, fame:3, need:0, minFame:0, scenes:["Das Briefing","Die Fotosession"]},
+  {id:"serie", title:"Kleine Webproduktion „Neon Nights“", pay:300, fame:6, need:10, minFame:0, scenes:["Das Vorgespräch","Der erste Dreh","Backstage"]},
+  {id:"drama", title:"Studio-Nebenrolle „Velvet Hour“", pay:500, fame:10, need:20, minFame:5, scenes:["Die Probe","Der Dreh","Das Interview"]},
+  {id:"action", title:"Hauptrolle „Midnight Desire“", pay:1400, fame:18, need:35, minFame:20, scenes:["Das Casting","Die Vorbereitung","Der Dreh","Die Premiere"]},
+  {id:"blockbuster", title:"Starproduktion „Golden Hour“", pay:3500, fame:35, need:60, minFame:45, scenes:["Das Treffen","Der Dreh","Der rote Teppich","Die Preisverleihung"]},
 ];
 const applyChance = j => clamp(.35 + (S.skill-j.need)/60 + S.fame/200 + S.contacts*.04 + itemBonus(), .05, .95);
 function renderJobs(){
@@ -744,7 +719,7 @@ function finishScene(j){
     $("play").classList.remove("show"); $("clips").innerHTML=""; clipEls=[];
     if(done){
       const avg=Math.round(a.scores.reduce((x,y)=>x+y,0)/a.scores.length);
-      const pay=Math.round(j.pay*(.4+avg/100*.9)*(S.flags.share?.7:1)), f=Math.round(j.fame*(.3+avg/100)*PARTNERS[a.partner].fameMul), sk=Math.max(1,Math.round(avg/20));
+      const pay=Math.round(j.pay*(.4+avg/100*.9)*payMul()), f=Math.round(j.fame*(.3+avg/100)*PARTNERS[a.partner].fameMul), sk=Math.max(1,Math.round(avg/20));
       S.money+=pay; S.fame+=f; S.skill+=sk; if(avg>=80) S.contacts++; S.jobsDone=(S.jobsDone||0)+1; S.done[j.id]=true;
       S.active=null;
       say(`"${j.title}" abgedreht! Durchschnitt ${avg} Punkte. +${pay} $, Ruhm +${f}, Skill +${sk}.`);
@@ -754,23 +729,21 @@ function finishScene(j){
   save();
 }
 
-/* ---------- Story: Schulden, falscher Kreis, Comeback ---------- */
-const PAYMENTS=[{day:15,amt:500},{day:30,amt:1000},{day:50,amt:1500},{day:70,amt:2000}];
-/* Kapitel-Reihenfolge:
-   Pfad "clean": ankunft > kleine > kreis > durchbruch > premiere
-   Pfad "dark":  ankunft > kleine > kreis > absturz > rueckweg > durchbruch > premiere */
+/* ---------- Story: Vom Niemand zum Star der Branche ---------- */
+const PAYMENTS=[];               /* keine Raten in dieser Story */
+const AGENT="Marla Voss";
 const CHAPTERS={
-  ankunft:  {name:"Ankunft", goal:()=>"Schließe deinen ersten Dreh ab (Agent oder CastingApp).", done:()=>S.jobsDone>=1},
-  kleine:   {name:"Kleine Rollen", goal:()=>"Erreiche 15 Ruhm und knüpfe 1 Kontakt.", done:()=>S.fame>=15&&S.contacts>=1},
-  kreis:    {name:"Der falsche Kreis", goal:()=>S.path==="dark"?`Geh mit der Crew los und hol schnelles Geld (${S.crewJobs}/3). Auf der Party.`:"Erreiche 40 Ruhm.", done:()=>S.path==="dark"?S.crewJobs>=3:(S.path==="clean"&&S.fame>=40)},
-  absturz:  {name:"Der Absturz", goal:()=>"Die Crew lässt dich nicht los. Wie lange hältst du durch?", done:()=>S.sucht>=60||S.day>=(S.absturzStart||0)+8},
-  rueckweg: {name:"Der Weg zurück", goal:()=>"Bring deine Abhängigkeit auf 20 % oder weniger und erreiche 50 Ruhm. (Entzug durchhalten im Apartment, Gruppengespräch in der Schule)", done:()=>S.sucht<=20&&S.fame>=50},
-  durchbruch:{name:"Durchbruch", goal:()=>"Erreiche 70 Ruhm und schließe den Actionfilm 'Dark Harbor' ab.", done:()=>S.fame>=70&&!!S.done.action},
-  premiere: {name:"Premiere", goal:()=>"Erreiche 100 Ruhm, bevor dein Visum abläuft.", done:()=>false},
+  ankunft:  {name:"Ankunft", goal:()=>"Schließe deinen ersten Auftrag in der CastingApp ab (Handy). Fehlt dir Geld, hilft der Nebenjob im Diner.", done:()=>S.jobsDone>=1},
+  party:    {name:"Die Party", goal:()=>"Geh auf die Party (☰ Aktionen, dann „➜ Party“) und nutze dort „Networken“.", done:()=>!!S.flags.agent},
+  kleine:   {name:"Kleine Castings", goal:()=>"Schließe 3 weitere Aufträge ab und erreiche 15 Ruhm.", done:()=>S.jobsDone>=4&&S.fame>=15},
+  rivalin:  {name:"Der Rivale", goal:()=>"Erreiche 40 Ruhm.", done:()=>S.fame>=40},
+  angebot:  {name:"Das Angebot", goal:()=>"Erreiche 70 Ruhm und schließe die Hauptrolle „Midnight Desire“ ab.", done:()=>S.fame>=70&&!!S.done.action},
+  gala:     {name:"Die Gala", goal:()=>"Erreiche 100 Ruhm, bevor dein Visum abläuft.", done:()=>false},
 };
 const chTitle = () => `Kapitel ${S.chap}: ${CHAPTERS[S.ck].name}`;
 const fmt = n => Number(n).toLocaleString("de-DE");
-function nextRate(){ const p=PAYMENTS[S.payIdx]; return p?`Nächste Rate: ${fmt(p.amt)} $ bis Tag ${p.day}`:"Alle Raten bezahlt"; }
+const payMul = () => S.flags.share?.7:(S.flags.cut?.9:1);
+function nextRate(){ return ""; }
 function logS(t){ S.storyLog.push(`Tag ${S.day}: ${t}`); if(S.storyLog.length>30) S.storyLog.shift(); }
 
 let storyQ=[], storyOpen=false;
@@ -793,80 +766,70 @@ function nextStory(){
 }
 function chapterCard(intro){ return {title:chTitle(), text:(intro?intro+"\n\n":"")+"🎯 Ziel: "+CHAPTERS[S.ck].goal()}; }
 function showIntro(){
+  story({title:"Hinweis ab 18", text:"Dieses Spiel erzählt eine Karriere-Geschichte in der Erwachsenenunterhaltung, mit Humor und Drama und ohne explizite Darstellungen.\n\nBist du 18 oder älter?", choices:[
+    {label:"Ja, ich bin 18 oder älter", run:()=>{ S.age18=true; }},
+    {label:"Nein", run:()=>{ storyQ.unshift({title:"Schade", text:"Dieses Spiel ist erst ab 18.", choices:[]}); storyQ.length=1; }}]});
   story({title:"Willkommen in Hollywood", text:"Wie heißt du?", input:true, choices:[{label:"Weiter", run:v=>{ S.name=(v||"").trim().slice(0,14)||"Neuling"; S.introDone=true; logS("Ankunft in Los Angeles"); }}]});
-  story({title:"Der Deal", text:()=>`Ein Flug, ein Koffer, ein Traum. Zu Hause hat niemand geglaubt, dass ${S.name} es nach Hollywood schafft. Nur einer: Mr. Dalton, ein reicher Geldgeber.\n\nEr hat dir 5.000 $ vorgestreckt, für Flug, Miete und Unterricht.`});
-  story({title:"Die Raten", text:()=>"Du zahlst zurück in vier Raten:\n"+PAYMENTS.map(p=>`${fmt(p.amt)} $ bis Tag ${p.day}`).join("\n")+"\n\nBleibt eine Rate aus, nimmt Dalton dir alles. Du hast 90 Tage Zeit, ein Star zu werden."});
+  story({title:"Der Plan", text:()=>`Ein Flug, ein Koffer, ein Plan. Zu Hause haben alle über ${S.name} gelacht: In Hollywood will er ein Star der Erwachsenenfilm-Branche werden.\n\nDu kennst niemanden. Keine Kontakte, keine Agentur, nur 600 Dollar und den Mut, es zu versuchen.`});
+  story({title:"Der Anfang", text:"Die Branche ist hart, aber sie belohnt Profis. Fang klein an: Online-Aufträge in der CastingApp auf deinem Handy, dazu ein Nebenjob im Diner für die Miete (200 $ pro Woche).\n\nWenn du fleißig bist, wird irgendwann jemand aufmerksam."});
   story(chapterCard());
 }
-function nextKey(k){ return {ankunft:"kleine", kleine:"kreis", kreis:S.path==="dark"?"absturz":"durchbruch", absturz:"rueckweg", rueckweg:"durchbruch", durchbruch:"premiere"}[k]; }
+function nextKey(k){ return {ankunft:"party", party:"kleine", kleine:"rivalin", rivalin:"angebot", angebot:"gala"}[k]; }
 function checkChapter(){
   if(!S.introDone || $("end").classList.contains("show")) return;
-  while(S.ck!=="premiere" && CHAPTERS[S.ck].done()){
+  while(S.ck!=="gala" && CHAPTERS[S.ck].done()){
     const c=S.ck; S.ck=nextKey(c); S.chap++; logS(CHAPTERS[c].name+" geschafft"); chapterStart(S.ck);
   }
 }
+/* Die Begegnung mit der Agentin (wird beim "Networken" auf der Party in Kapitel 2 ausgelöst) */
+function agentMeeting(){
+  story({title:AGENT, text:`Zwischen Sektgläsern und lauter Musik sprichst du eine Frau an, die alle respektvoll grüßen: ${AGENT}, Agentin.\n\nSie mustert dich: „Du hast niemanden, richtig? Keine Kontakte, keinen Ruf. Dafür siehst du aus, als würdest du es ernst meinen. Ich organisiere kleine Castings für Neulinge. Ich arbeite nur mit Profis: klare Verträge, Gesundheitschecks, feste Grenzen. Interesse?“`, choices:[
+    {label:"Ja, sehr gern", run:()=>{ S.flags.agent=true; S.contacts+=1; S.fame+=1; logS(`Du hast ${AGENT} kennengelernt`); makeOffer(true); }},
+    {label:"Ich will klare Regeln und faire Bedingungen", run:()=>{ S.flags.agent=true; S.flags.rules=true; S.contacts+=1; S.skill+=1; logS(`${AGENT} respektiert, dass du auf Regeln bestehst`); makeOffer(true); }}]});
+}
 function chapterStart(k){
-  if(k==="kleine") story(chapterCard("Dein erster Dreh ist im Kasten. Dalton schreibt: „Nicht schlecht. Aber die Raten warten nicht auf Applaus.“"));
-  if(k==="kreis"){
-    story(chapterCard("Die Branche kennt deinen Namen, zumindest ein bisschen. Auf einer Party fällt dir Dante Vale auf, der Schauspieler, der jede Rolle bekommt, auf die du dich bewirbst. Er kommt auf dich zu."));
-    story({title:"Dante und seine Leute", text:"Dante stellt dir seine Leute vor: Rico Santos und ein paar andere. Sie lachen viel, laden dich ein und kennen „Wege, schnell an Geld zu kommen“. Rico klopft dir auf die Schulter: „Du hast Talent. Aber Talent bezahlt keine Rate.“", choices:[
-      {label:"Mitgehen: schnelles Geld klingt gut", run:()=>{ S.path="dark"; S.flags.rival="crew"; S.contacts+=2; S.fame+=2; logS("Du hast dich Dantes Crew angeschlossen"); }},
-      {label:"Nein danke, ich schaffe es allein", run:()=>{ S.path="clean"; S.flags.rival="enemy"; S.skill+=3; logS("Du hast Dantes Crew abgewiesen"); }}]});
+  if(k==="party") story(chapterCard("Dein erster Auftrag war mies bezahlt, aber ein Kollege vom Set, Jonas, lädt dich zu einer Party ein: „Da trifft man Leute, die einem Türen öffnen.“"));
+  if(k==="kleine") story(chapterCard(`${AGENT} schreibt dir noch am selben Abend. Ab jetzt hast du jemanden, der Türen öffnet, aber noch keinen Namen. Fang klein an: Aufträge über ${AGENT} und die CastingApp, beide schlecht bezahlt. Du musst dich hocharbeiten.`));
+  if(k==="rivalin"){
+    story(chapterCard("Die Branche hat dich bemerkt. Am Set triffst du Dante Vale, der Neue, den alle lieben und der jede Rolle bekommt, auf die du dich bewirbst."));
+    story({title:"Dante Vale", text:"Dante kommt in der Drehpause auf dich zu: „Wir bewerben uns dauernd auf dasselbe. Wir können uns gegenseitig kaputtmachen oder uns helfen.“", choices:[
+      {label:"Handschlag: wir helfen uns", run:()=>{ S.flags.rival="friend"; S.contacts+=2; S.fame+=2; logS("Du hast dich mit Dante verbündet"); }},
+      {label:"Nein, ich gehe meinen eigenen Weg", run:()=>{ S.flags.rival="enemy"; S.skill+=3; logS("Du hast Dantes Angebot abgelehnt"); }}]});
   }
-  if(k==="absturz"){
-    S.absturzStart=S.day;
-    story(chapterCard("Das schnelle Geld kam schnell. Aber Rico steht immer öfter vor deiner Tür, mit Leuten und mit etwas zum „Entspannen“. Du merkst kaum, wie du immer mehr davon brauchst, und das Geld verschwindet schneller, als es kommt."));
-    story({title:"Ricos Beteiligung", text:"Rico lächelt: „Wir haben dich eingeführt. Jetzt beteiligst du uns.“ Du merkst, dass sie dich von Anfang an nur abziehen wollten, aber du bist schon zu tief drin.", choices:[{label:"Zahlen (-500 $)", run:()=>{ S.money=Math.max(0,S.money-500); logS("Rico hat dich ausgenommen"); }}]});
+  if(k==="angebot"){
+    story(chapterCard("Du bist kein Unbekannter mehr. Die Presse ruft an, und die Branche schaut genauer hin."));
+    if(S.flags.rival==="enemy") story({title:"Das Gerücht", text:"Dante streut ein Gerücht: Du hättest Verträge gebrochen. Reporter rufen an.", choices:[
+      {label:"Anwalt einschalten (-200 $)", need:200, run:()=>{ S.money-=200; logS("Du hast das Gerücht mit einem Anwalt gestoppt"); }},
+      {label:"Ignorieren (Ruhm -8)", run:()=>{ S.fame=Math.max(0,S.fame-8); logS("Das Gerücht hat dir geschadet"); }},
+      {label:"Öffentlich zurückschlagen (Risiko)", run:()=>{ if(chance(.5)){ S.fame+=10; logS("Dein Auftritt im Interview kam gut an"); } else { S.fame=Math.max(0,S.fame-12); logS("Dein Interview ging nach hinten los"); } }}]});
+    const ch=[
+      {label:"Exklusivvertrag unterschreiben (+4.000 $, Gagen -30 %)", run:()=>{ S.money+=4000; S.flags.share=true; S.flags.kessler="signed"; logS("Du hast bei Kessler unterschrieben"); }},
+      {label:"Ablehnen: ich bleibe unabhängig", run:()=>{ S.skill+=2; S.fame+=3; S.flags.kessler="free"; logS("Du hast Kesslers Angebot abgelehnt"); }}];
+    if(S.flags.rules) ch.splice(1,0,{label:`${AGENT} den Vertrag prüfen lassen (+3.000 $, Gagen -10 %)`, run:()=>{ S.money+=3000; S.flags.cut=true; S.flags.kessler="deal"; logS(`${AGENT} hat für dich verhandelt`); }});
+    story({title:"Mr. Kessler", text:"Der mächtige Produzent Kessler lädt dich in sein Büro ein. „Du hast Potenzial. Unterschreib bei mir, exklusiv, und ich mache dich groß. Das Kleingedruckte lies lieber nicht zu genau.“", choices:ch});
   }
-  if(k==="rueckweg"){
-    story(chapterCard("Du verpasst ein Casting. Dalton ruft dreimal an. Im Spiegel erkennst du dich kaum wieder. Dann steht Rick, dein Agent, vor der Tür: „Ich glaube an dich. Aber so nicht.“"));
-    story({title:"Der Tiefpunkt", text:"Du weißt, dass du aufhören musst. Rick kennt eine Klinik. Hilfe anzunehmen ist keine Schwäche, es ist der erste Schritt zurück.", choices:[
-      {label:"Hilfe annehmen: Klinik (-600 $)", need:600, run:()=>{ S.money-=600; S.sucht=25; S.energy=60; S.flags.helped=true; logS("Du hast Hilfe angenommen"); }},
-      {label:"Allein durchhalten (härter)", run:()=>{ S.sucht=Math.min(S.sucht,45); S.energy=Math.max(0,S.energy-40); logS("Du versuchst es allein"); }}]});
-  }
-  if(k==="durchbruch"){
-    if(S.path==="dark") story(chapterCard("Du bist nicht mehr der, der du warst, aber du kämpfst. Die Presse merkt, dass du zurück bist, und Daltons Nachrichten werden kürzer: „Ich sehe deinen Namen. Ich will mein Geld sehen.“"));
-    else {
-      story(chapterCard("Du bist kein Unbekannter mehr. Die Presse ruft an, und Daltons Nachrichten werden kürzer: „Ich sehe deinen Namen. Ich will mein Geld sehen.“"));
-      story({title:"Das Gerücht", text:"Dante streut ein Gerücht: Du hättest bei einem Casting betrogen. Reporter rufen an.", choices:[
-        {label:"Anwalt einschalten (-200 $)", need:200, run:()=>{ S.money-=200; logS("Du hast das Gerücht mit einem Anwalt gestoppt"); }},
-        {label:"Ignorieren (Ruhm -8)", run:()=>{ S.fame=Math.max(0,S.fame-8); logS("Das Gerücht hat dir geschadet"); }},
-        {label:"Öffentlich zurückschlagen (Risiko)", run:()=>{ if(chance(.5)){ S.fame+=10; logS("Dein Fernsehauftritt kam gut an"); } else { S.fame=Math.max(0,S.fame-12); logS("Dein Fernsehauftritt ging nach hinten los"); } }}]});
-    }
-  }
-  if(k==="premiere"){
-    story(chapterCard("Der große Moment rückt näher: die Premiere deines größten Films."));
-    story({title:"Daltons Angebot", text:"Dalton bittet dich zu sich: „Verkaufe mir 30 % deiner künftigen Gagen, und ich gebe dir sofort 3.000 $. Oder zahl allein, wenn du dich traust.“", choices:[
-      {label:"Anteile verkaufen (+3.000 $, Gagen -30 %)", run:()=>{ S.money+=3000; S.flags.share=true; logS("Du hast Dalton Anteile verkauft"); }},
-      {label:"Nein, ich zahle selbst", run:()=>{ S.skill+=2; S.fame+=3; logS("Du hast Daltons Angebot abgelehnt"); }}]});
-  }
+  if(k==="gala") story(chapterCard("Die „Golden Awards“ rücken näher, der wichtigste Branchenpreis. Alle reden über dich. Jetzt zählt jeder Auftritt."));
 }
-/* Nächtliche Ereignisse (werden beim Schlafen aufgerufen) */
-function nightEvents(){
-  if(S.ck==="absturz") story({title:"Ricos Besuch", text:"Rico steht vor deiner Tür, mit Leuten und mit etwas zum „Entspannen“. „Komm, nur diese eine Nacht.“", choices:[
-    {label:"Mitgehen", run:()=>{ S.sucht=Math.min(100,S.sucht+15); S.money=Math.max(0,S.money-150); S.fame=Math.max(0,S.fame-2); logS("Du bist mit Rico losgezogen"); }},
-    {label:"Wegschicken", run:()=>{ S.sucht=Math.min(100,S.sucht+4); S.money=Math.max(0,S.money-100); logS("Du hast Rico weggeschickt"); }}]});
-  else if(S.ck==="rueckweg" && S.sucht>0 && chance(.35)) story({title:"Rückfallgefahr", text:"Eine Nachricht von Rico: „Wir vermissen dich. Komm vorbei, nur kurz.“", choices:[
-    {label:"Blockieren und durchatmen", run:()=>{ S.sucht=Math.max(0,S.sucht-3); S.fame+=1; logS("Du hast Rico blockiert"); }},
-    {label:"Hingehen", run:()=>{ S.sucht=Math.min(100,S.sucht+15); S.money=Math.max(0,S.money-200); logS("Rückfall"); }}]});
-}
+function nightEvents(){ }
 function endingText(){
-  let t=`Nach ${S.day} Tagen steht dein Name auf dem Plakat. Die Premiere ist ausverkauft, und du gewinnst deinen ersten Oscar.`;
-  if(S.path==="dark") t+= S.sucht<=20 ? "\n\nDu hast es aus dem Absturz herausgeschafft. Rico ist weg, und dein Name steht für das, was du danach getan hast." : "\n\nDer Kampf gegen die Sucht ist noch nicht vorbei, aber du kämpfst weiter, und du bist nicht mehr allein.";
-  else t+="\n\nDante sitzt in der letzten Reihe und klatscht trotzdem.";
-  t+= S.debt>0 ? `\n\nDalton bekommt die restlichen ${fmt(S.debt)} $ aus deiner ersten Gage. Du bist frei.` : "\n\nDu bist schuldenfrei.";
+  let t=`Nach ${S.day} Tagen stehst du auf der Bühne der Golden Awards und hältst den Preis für den besten Newcomer der Branche in der Hand. Vor kurzer Zeit kanntest du hier niemanden.`;
+  t+= S.flags.rival==="friend" ? "\n\nDante applaudiert im Publikum und nickt dir zu." : "\n\nDante Vale sitzt in der ersten Reihe und klatscht, ohne zu lächeln.";
+  if(S.flags.kessler==="signed") t+="\n\nKessler sitzt in der VIP-Loge. Er besitzt einen Teil deiner Zukunft, aber du hast den Applaus.";
+  else if(S.flags.kessler==="free") t+="\n\nDu hast alles ohne Kessler geschafft, und das macht den Abend noch süßer.";
+  else if(S.flags.kessler==="deal") t+=`\n\n${AGENT} hat dir einen fairen Vertrag verhandelt, und du hast bewiesen, dass sie recht hatte.`;
+  if(S.flags.agent) t+=`\n\n${AGENT} umarmt dich: „Ich wusste es.“`;
   return t;
 }
 function renderStory(){
   const box=$("phStory"); box.innerHTML="";
-  const rv=S.flags.rival==="crew"?"Crew (Dante, Rico)":S.flags.rival==="enemy"?"Gegner":"noch unbekannt";
-  const card=document.createElement("div"); card.className="job act";
-  card.innerHTML=`<h4>${chTitle()}</h4><p>🎯 ${CHAPTERS[S.ck].goal()}</p>`;
+  const rv=S.flags.rival==="friend"?"Verbündeter":S.flags.rival==="enemy"?"Gegner":"noch unbekannt";
+  const card1=document.createElement("div"); card1.className="job act";
+  card1.innerHTML=`<h4>${chTitle()}</h4><p>🎯 ${CHAPTERS[S.ck].goal()}</p>`;
   const info=document.createElement("div"); info.className="job";
-  info.innerHTML=`<h4>Schulden bei Dalton</h4><p><span class="p">${fmt(S.debt)} $ offen</span><br>${nextRate()}<br>Dante Vale: ${rv}${S.sucht>0?`<br>Abhängigkeit: ${S.sucht} %`:""}</p>`;
+  info.innerHTML=`<h4>Deine Kontakte</h4><p>Agentin: ${S.flags.agent?AGENT:"noch keine"}<br>Dante Vale: ${rv}</p>`;
   const lg=document.createElement("div"); lg.className="job";
   lg.innerHTML="<h4>Verlauf</h4><p>"+(S.storyLog.length?S.storyLog.slice().reverse().map(x=>x.replace(/</g,"&lt;")).join("<br>"):"Noch nichts passiert.")+"</p>";
-  box.append(card,info,lg);
+  box.append(card1,info,lg);
 }
 
 $("restartBtn").onclick=()=>{
