@@ -55,6 +55,17 @@
   .folder small { display:inline; color:var(--mut); font-weight:400; }
   .folder.open { border-color:var(--gold); }
   .fbody { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:2px 0 6px; }
+  .pimg { position:relative; height:150px; border-radius:12px; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:56px; }
+  .pimg img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  #mg { position:absolute; inset:0; z-index:10; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.8); padding:14px; }
+  #mg.show { display:flex; }
+  #mgBox { width:100%; max-width:360px; background:#15151f; border:1px solid var(--gold); border-radius:18px; padding:14px; display:flex; flex-direction:column; gap:10px; touch-action:manipulation; }
+  #mgBox h3 { margin:0; font-size:16px; }
+  #mgA { min-height:200px; position:relative; display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; }
+  #mgA button.sq { width:64px; height:64px; font-size:28px; padding:0; }
+  .tbar { position:relative; width:100%; height:34px; background:#2a2a3a; border-radius:8px; overflow:hidden; }
+  .tbar .zone { position:absolute; top:0; bottom:0; background:rgba(110,220,140,.55); }
+  .tbar .mk { position:absolute; top:0; bottom:0; width:6px; background:#fff; }
   .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .pick { display:block; width:100%; text-align:left; margin-bottom:6px; }
   #arena { position:relative; height:230px; background:#1b1b28; border-radius:14px; overflow:hidden; touch-action:none; }
@@ -143,7 +154,7 @@
     <div id="bottom">
       <div id="log"><div id="title"></div><div id="text"></div></div>
       <button id="menuBtn">☰ Aktionen</button>
-      <div id="drawer"><div id="goal"></div><div id="rank"></div><div id="btns"></div><button id="restartBtn">🔄 Neustart</button></div>
+      <div id="drawer"><div id="goal"></div><div id="rank"></div><div id="btns"></div><button id="slotBtn">💾 Speicherplätze</button><button id="restartBtn">🔄 Neustart</button></div>
     </div>
   </div>
   <button id="eyeBtn">👁</button>
@@ -164,6 +175,7 @@
       <div id="phProbe" class="pv"></div>
       <div id="phEats" class="pv"></div>
       <div id="phBoerse" class="pv"></div>
+      <div id="phSpiele" class="pv"></div>
       <div id="phTalente" class="pv"></div>
       <div id="phContacts"></div>
       <div id="phHelp"></div>
@@ -171,6 +183,7 @@
       <button id="phHomeBar"><i></i></button>
     </div>
   </div>
+  <div id="mg"><div id="mgBox"><h3 id="mgT"></h3><div id="mgA"></div><p id="mgInfo" style="margin:0;font-size:12px;color:var(--mut)"></p><button id="mgX">Abbrechen</button></div></div>
   <div id="dateView"><video id="dateVid" muted loop playsinline></video><div id="dateBox"><div id="dateTxt"></div><button id="dateDone" class="go" style="margin-top:10px;width:100%">Fertig</button></div></div>
   <div id="play">
     <div id="pfall"></div><div id="clips"></div>
@@ -242,7 +255,8 @@ function ensureS(){
 }
 const clampRel = v => Math.max(0,Math.min(100,v));
 const addRel = (k,d) => { ensureS(); S.rel[k]=clampRel((S.rel[k]||50)+d); };
-const tal = k => !!(S.talents&&S.talents[k]);
+const tal = k => { const v=S.talents&&S.talents[k]; return v===true?1:(+v||0); };
+const MAXL=5;
 const homeMul = () => home().mul;
 const RENT = 0;
 
@@ -251,9 +265,19 @@ const $ = id => document.getElementById(id);
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const chance = p => Math.random() < p;
 
-function fresh(){ return { day:1, money:600, energy:100, fame:0, skill:5, role:null, active:null, apps:{}, contacts:0, items:{}, netDay:{}, name:"", storyV:3, home:0, followers:0, ach:{}, rel:{marla:50,sunny:50,rex:50,dante:50}, stress:0, talents:{}, spSpent:0, stocks:{p:[100,60,200],own:[0,0,0],cost:[0,0,0]}, loan:0, tasks:null, stat:{shoots:0,earned:0,best:0}, evDay:0, chap:1, ck:"ankunft", path:null, sucht:0, crewJobs:0, absturzStart:0, debt:0, payIdx:0, flags:{}, done:{}, jobsDone:0, storyLog:[], introDone:false, fail:false, phone:{msgs:[], offers:[], unread:0}, log:"Du landest in Los Angeles. Ein Koffer, 600 Dollar und ein Plan: Du willst in der Branche ganz nach oben." }; }
-function save(){ try{ localStorage.setItem("hollywood_save", JSON.stringify({S, sceneKey})); }catch(e){} }
-function load(){ try{ const d = JSON.parse(localStorage.getItem("hollywood_save")); if(d && d.S && d.S.storyV===3){ S=d.S; if(!S.phone) S.phone={msgs:[],offers:[],unread:0}; if(S.home==null) S.home=0; if(S.followers==null) S.followers=0; if(!S.ach) S.ach={}; ensureS(); if(S.role===true||S.role===false) S.role=null; if(!S.apps) S.apps={}; if(!S.active) S.active=null;
+function fresh(){ return { day:1, money:450, energy:100, fame:0, skill:5, role:null, active:null, apps:{}, contacts:0, items:{}, netDay:{}, name:"", storyV:3, home:0, followers:0, ach:{}, rel:{marla:50,sunny:50,rex:50,dante:50}, stress:0, talents:{}, spSpent:0, stocks:{p:[100,60,200],own:[0,0,0],cost:[0,0,0]}, loan:0, tasks:null, stat:{shoots:0,earned:0,best:0}, evDay:0, chap:1, ck:"ankunft", path:null, sucht:0, crewJobs:0, absturzStart:0, debt:0, payIdx:0, flags:{}, done:{}, jobsDone:0, storyLog:[], introDone:false, fail:false, phone:{msgs:[], offers:[], unread:0}, log:"Du landest in Los Angeles. Ein Koffer, 450 Dollar und ein Plan: Du willst in der Branche ganz nach oben." }; }
+let SLOT=1; try{ SLOT=+(localStorage.getItem("hollywood_slot")||1)||1; }catch(e){}
+const SK = n => n===1 ? "hollywood_save" : "hollywood_save_"+n;
+function save(){ try{ localStorage.setItem(SK(SLOT), JSON.stringify({S, sceneKey})); }catch(e){} }
+function slotInfo(n){ try{ const d=JSON.parse(localStorage.getItem(SK(n))); if(d&&d.S&&d.S.storyV===3) return `Tag ${d.S.day}, Ruhm ${d.S.fame}, ${d.S.money} $`; }catch(e){} return "leer"; }
+function openSlots(){
+  save();
+  story({title:"💾 Speicherplätze", text:"Wähle einen Platz. Dein aktuelles Spiel wird vorher gespeichert. Ein leerer Platz startet ein neues Spiel.",
+    choices:[1,2,3].map(n=>({label:`${n===SLOT?"▶ ":""}Platz ${n}: ${slotInfo(n)}`, run:()=>{ if(n===SLOT) return; SLOT=n; try{ localStorage.setItem("hollywood_slot",String(n)); }catch(e){}
+      ["end","phone","play","drawer"].forEach(i=>$(i).classList.remove("show","open"));
+      if(!load()){ S=fresh(); sceneKey="ankunft"; showScene("ankunft"); render(); save(); showIntro(); } else { showScene(sceneKey); render(); } }})).concat([{label:"Schließen"}])});
+}
+function load(){ try{ const d = JSON.parse(localStorage.getItem(SK(SLOT))); if(d && d.S && d.S.storyV===3){ S=d.S; if(!S.phone) S.phone={msgs:[],offers:[],unread:0}; if(S.home==null) S.home=0; if(S.followers==null) S.followers=0; if(!S.ach) S.ach={}; ensureS(); if(S.role===true||S.role===false) S.role=null; if(!S.apps) S.apps={}; if(!S.active) S.active=null;
     if(S.chap===undefined){ /* alter Spielstand ohne Story */
       S.chap=1; S.flags={}; S.done={}; S.jobsDone=0; S.storyLog=[]; S.introDone=true; S.fail=false; S.name=S.name||"Du";
       S.payIdx=PAYMENTS.filter(p=>p.day<S.day).length; S.debt=5000-PAYMENTS.slice(0,S.payIdx).reduce((a,p)=>a+p.amt,0);
@@ -353,7 +377,7 @@ function actions(){
   }
   if(sceneKey==="gym"){
     A.push({label:"Training", sub:"-30 $, -25 Energie", run:()=>{
-      if(!need(25)||!pay(30))return; S.energy-=25; S.gymLvl=Math.min(10,(S.gymLvl||0)+1);
+      if(!need(25)||!pay(30))return; S.energy-=25; S.gymLvl=Math.min(10,(S.gymLvl||0)+(relOK('marco')?2:1));
       if(S.gymLvl%3===0) S.fame+=1;
       say(`Hartes Training. Fitness-Level ${S.gymLvl}/10: mehr Tipp-Kraft${S.gymLvl%3===0?", Ruhm +1":""}.`);
     }});
@@ -386,11 +410,11 @@ function actions(){
       const r=S.role;
       if(!r) return say("Du hast keinen Dreh. Warte auf Angebote von deinem Agenten (Handy) oder geh zum Casting.");
       if(!need(35))return; S.energy-=35;
-      const p = clamp(.3 + S.skill/100 + r.partner.help + r.scene.mod - S.sucht/300 - ((S.stress||0)>70?.15:0), .2, .95);
+      const p = clamp(.25 + S.skill/100 + r.partner.help + r.scene.mod - S.sucht/300 - ((S.stress||0)>70?.15:0), .2, .95);
       const good = chance(p);
-      S.role=null; S.jobsDone=(S.jobsDone||0)+1; S.stat.shoots++; S.stress=Math.min(100,(S.stress||0)+(tal('ruhe')?5:10));
-      if(good){ let pay=Math.round(r.pay*r.scene.payMul*payMul()*(tal('verhandeln')?1.1:1)*(1+(S.rel[r.agentId||'marla']-50)/500)); const f=Math.max(1,Math.round(r.fame*r.partner.fameMul*r.scene.fameMul*homeMul()*(tal('kamera')?1.1:1)));
-        let extra=""; if(r.risky && chance(.3)){ pay=Math.round(pay/2); extra=` ${r.agent} zieht Abzüge ab, die nie vereinbart waren. Nur die Hälfte.`; } S.money+=pay; S.stat.earned+=pay; S.stat.best=Math.max(S.stat.best,pay); S.fame+=f; S.contacts+=chance(.4)?1:0; say(`${r.title}: sitzt perfekt! +${pay} $, Ruhm +${f}.${extra}`); }
+      S.role=null; S.jobsDone=(S.jobsDone||0)+1; S.lastShoot=S.day; S.stat.shoots++; S.stress=Math.min(100,(S.stress||0)+Math.max(2,10-2*tal('ruhe')));
+      if(good){ let pay=Math.round(r.pay*r.scene.payMul*payMul()*(1+.08*tal('verhandeln'))*(1+(S.rel[r.agentId||'marla']-50)/500)); const f=Math.max(1,Math.round(r.fame*r.partner.fameMul*r.scene.fameMul*homeMul()*(1+.1*tal('kamera'))));
+        let extra=""; if(r.risky && chance(.3)){ pay=Math.round(pay/2); extra=` ${r.agent} zieht Abzüge ab, die nie vereinbart waren. Nur die Hälfte.`; } S.followers+=f*25; S.money+=pay; S.stat.earned+=pay; S.stat.best=Math.max(S.stat.best,pay); S.fame+=f; S.contacts+=chance(.4)?1:0; say(`${r.title}: sitzt perfekt! +${pay} $, Ruhm +${f}.${extra}`); }
       else { const pay=Math.round(r.pay*.4); S.money+=pay; S.fame+=1; say(`${r.title}: Die Szene mit ${r.partner.name} war chaotisch. Nur ${pay} $, Ruhm +1.`); }
     }});
   }
@@ -398,10 +422,10 @@ function actions(){
     A.push({label:"Networken", sub:"-40 $, -20 Energie", run:()=>{
       if(!need(20)||!pay(40))return; S.energy-=20;
       if(S.ck==="party" && !S.flags.agent){ agentMeeting(); return; }
-      if(chance(.55+(tal('netz')?.1:0))){ S.contacts++; S.fame+=2; say(`Du lernst einen Produzenten kennen. Kontakte: ${S.contacts}.`); }
+      if(chance(.55+(.08*tal('netz')))){ S.contacts++; S.fame+=2; say(`Du lernst einen Produzenten kennen. Kontakte: ${S.contacts}.`); }
       else say("Nur Smalltalk. Heute nichts Neues.");
     }});
-    if(S.fame>=10) A.push({label:"Dealer ansprechen", sub:"riskant", run:dealerTalk});
+    if(S.fame>=10 && !S.flags.dealer) A.push({label:"Dealer ansprechen", sub:"riskant", run:dealerTalk});
     A.push({label:"Feiern", sub:"-60 $, -30 Energie", run:()=>{
       if(!need(30)||!pay(60))return; S.energy-=30;
       if(chance(.3)){ S.fame+=6; say("Ein Foto von dir geht viral. Ruhm +6!"); }
@@ -409,6 +433,19 @@ function actions(){
       else say("Netter Abend, aber nichts passiert.");
     }});
   }
+  const dly=(k,fn)=>()=>{ if(S.netDay["a_"+k]===S.day) return say("Das hast du heute schon gemacht."); fn(); S.netDay["a_"+k]=S.day; };
+  if(sceneKey==="apartment"){
+    A.push({label:"Skript schreiben", sub:"-20 Energie, 3 Skripte = verkaufen", run:()=>{ if(!need(20))return; S.energy-=20; S.scripts=(S.scripts||0)+1; say(`Du schreibst am Skript. Fertig: ${S.scripts}.`); }});
+    if((S.scripts||0)>=3) A.push({label:"Skripte verkaufen", sub:"+350 $, Ruhm +1", run:()=>{ S.scripts-=3; S.money+=350; S.fame+=1; say("Ein kleines Studio kauft deine Skripte. +350 $, Ruhm +1."); }});
+    A.push({label:"Fanpost beantworten", sub:"-10 Energie, einmal pro Tag", run:dly("fan",()=>{ if(!need(10))return; S.energy-=10; const f=20+Math.round(Math.random()*40); S.followers+=f; say(`Deine Fans freuen sich. Follower +${f}.`); })});
+  }
+  if(sceneKey==="diner") A.push({label:"Gäste beobachten", sub:"-10 Energie, Skill +1, einmal pro Tag", run:dly("obs",()=>{ if(!need(10))return; S.energy-=10; S.skill+=1; say("Du studierst Gesten und Stimmen. Skill +1."); })});
+  if(sceneKey==="schule") A.push({label:"Gastvorlesung besuchen", sub:"-10 Energie, einmal pro Tag", run:dly("vor",()=>{ if(!need(10))return; S.energy-=10; S.skill+=1; if(chance(.4)){ S.contacts++; say("Ein Dozent stellt dich jemandem vor. Skill +1, Kontakte +1."); } else say("Interessanter Vortrag. Skill +1."); })});
+  if(sceneKey==="casting") A.push({label:"Mappe abgeben", sub:"-20 $, einmal pro Tag", run:dly("map",()=>{ if(!pay(20))return; if(chance(.4)){ S.contacts++; say("Die Assistentin merkt sich dein Gesicht. Kontakte +1."); } else say("Deine Mappe landet auf einem Stapel."); })});
+  if(sceneKey==="gym") A.push({label:"Sauna", sub:"-20 $, Stress -25, einmal pro Tag", run:dly("sau",()=>{ if(!pay(20))return; S.stress=Math.max(0,S.stress-25); S.energy=Math.min(100,S.energy+10); say("Die Sauna tut gut. Stress -25, Energie +10."); })});
+  if(sceneKey==="strand") A.push({label:"Surfen", sub:"-30 $, -15 Energie, einmal pro Tag", run:dly("surf",()=>{ if(!need(15)||!pay(30))return; S.energy-=15; S.stress=Math.max(0,S.stress-15); if(chance(.3)){ S.followers+=80; say("Ein Passant filmt deine Welle. Follower +80, Stress -15."); } else say("Du fällst oft ins Wasser, aber es macht Spaß. Stress -15."); })});
+  if(sceneKey==="bar") A.push({label:"Karaoke singen", sub:"-20 $, -10 Energie", run:()=>{ if(!need(10)||!pay(20))return; S.energy-=10; const x=Math.random(); if(x<.4){ S.followers+=60; say("Der Saal tobt, jemand filmt. Follower +60."); } else if(x<.6){ S.fame=Math.max(0,S.fame-1); say("Peinlicher Aussetzer. Ruhm -1."); } else say("Netter Auftritt, nichts Besonderes."); }});
+  { const ma=miniAction(); if(ma) A.push(ma); }
   /* Orte wechseln (außer wo du schon bist) */
   const places = [["apartment","Apartment"],["gym","Fitnessstudio"],["strand","Strand"],["bar","Rooftop-Bar"],["casting","Casting-Büro"],["schule","Schule"],["diner","Diner"],["dreh","Filmset"],["party","Party"]];
   for(const [k,l] of places) if(k!==sceneKey && sceneKey!=="ankunft") go(k,"➜ "+l);
@@ -420,7 +457,7 @@ function need(e){ if(S.energy<e){ say("Du bist zu müde. Geh nach Hause und schl
 function pay(m){ if(S.money<m){ say("Dafür hast du nicht genug Geld."); return false; } S.money-=m; return true; }
 function say(t){ S.log=t; render(); save(); checkEnd(); checkChapter(); }
 function sleep(){
-  S.day++; S.energy=Math.min(100,Math.max(40,100-Math.round(S.sucht/3))+(tal('ausdauer')?10:0)); S.stress=Math.max(0,(S.stress||0)-25); let msg="Neuer Tag. Du bist ausgeruht.";
+  S.day++; S.energy=Math.min(100,Math.max(40,100-Math.round(S.sucht/3))+(8*tal('ausdauer')+ib('en'))); S.stress=Math.max(0,(S.stress||0)-25-ib('str')); let msg="Neuer Tag. Du bist ausgeruht.";
   S.tasks=null;
   if((S.day-1)%RENT_EVERY===0){ S.money-=home().rent; msg+=` Miete bezahlt: -${home().rent} $.`; }
     if(S.flags.agent){
@@ -428,6 +465,13 @@ function sleep(){
     if(S.day===2 || chance(.55+S.contacts*.04)) makeOffer();
     if(S.phone.offers.length>n0) msg+=" Neue Nachrichten von deinen Agenten.";
   }
+  const lc=15+(S.home||0)*10; S.money-=lc; msg+=` Lebenshaltung: -${lc} $.`;
+  if(S.day>1 && S.day%14===1){ const tx=Math.round(Math.max(0,S.money-500)*.10); if(tx>0){ S.money-=tx; msg+=` Steuern: -${tx} $.`; } }
+  if(S.day-(S.lastShoot||1)>=6 && S.fame>5 && chance(.5)){ S.fame--; msg+=" Man vergisst dich langsam: Ruhm -1. Dreh mal wieder."; }
+  relDecay();
+  { const tgt=Math.round(S.fame*50+(S.home||0)*40); const diff=tgt-S.followers;
+    if(diff>0) S.followers+=Math.ceil(diff*.10); else if(diff<0) S.followers+=Math.floor(diff*.06); }
+  socNight();
   msg+=drugNight(); msg+=marketNight(); msg+=loanNight();
   msg+=nightEvents();
   const ch=maybeChoiceEvent(); say(msg); if(ch) story(ch);
@@ -456,7 +500,7 @@ function checkEnd(){
   if(S.money<0)   return end("Pleite", `Nach ${S.day} Tagen kannst du die Miete nicht mehr zahlen. Du fliegst zurück nach Hause.`);
   if(S.day>MAX_DAYS) return end("Zeit abgelaufen", `Dein Visum ist abgelaufen. Ruhm: ${S.fame}/100. Beim nächsten Mal klappt's.`);
 }
-function end(t,x){ $("endT").textContent=t; $("endX").textContent=x; $("end").classList.add("show"); try{ localStorage.removeItem("hollywood_save"); }catch(e){} }
+function end(t,x){ $("endT").textContent=t; $("endX").textContent=x; $("end").classList.add("show"); try{ localStorage.removeItem(SK(SLOT)); }catch(e){} }
 
 /* ---------- Anzeige ---------- */
 let openCat=null;
@@ -472,8 +516,8 @@ function render(){
   $("text").textContent = S.log;
   $("log").classList.remove("fade"); clearTimeout(window._lt); window._lt=setTimeout(()=>$("log").classList.add("fade"),7000);
   const b = $("btns"); b.innerHTML="";
-  const CATS_UI=[["work","💼 Arbeit"],["train","🎓 Training"],["social","🥂 Soziales"],["rest","🌴 Erholung"],["other","✨ Sonstiges"],["go","➜ Orte"]];
-  const catOf=a=>a.go?"go":/Casting|drehen|Auftrag|Schicht|Produktion/i.test(a.label)?"work":/lernen|kurs|Monolog|Training|Probe|Unterricht/i.test(a.label)?"train":/Network|Feiern|Drinks|Hausparty|Dealer|Date/i.test(a.label)?"social":/Schlafen|entspann|Strand|Hilfe|verlassen/i.test(a.label)?"rest":"other";
+  const CATS_UI=[["work","💼 Arbeit"],["train","🎓 Training & Minispiele"],["social","🥂 Soziales"],["rest","🌴 Erholung"],["other","✨ Sonstiges"],["go","➜ Orte"]];
+  const catOf=a=>a.go?"go":/Casting|drehen|Auftrag|Schicht|Produktion/i.test(a.label)?"work":/lernen|kurs|Monolog|Training|Probe|Unterricht|Gastvorlesung|beobachten|Skript schreiben|🎮/i.test(a.label)?"train":/Network|Feiern|Drinks|Hausparty|Dealer|Date|Karaoke|Mappe|Fanpost/i.test(a.label)?"social":/Schlafen|entspann|Strand-|Sauna|Surfen|Hilfe|verlassen/i.test(a.label)?"rest":"other";
   const acts=actions(); const groups={}; acts.forEach(a=>{ (groups[catOf(a)]=groups[catOf(a)]||[]).push(a); });
   CATS_UI.forEach(([k,t])=>{ if(!groups[k]) return;
     const isOpen=(openCat===k);
@@ -590,7 +634,7 @@ function renderPhone(){
     const n=document.createElement("button"); n.textContent="❌ Ablehnen"; n.onclick=()=>phoneAnswer("no",o.id);
     row.append(y,n); box.appendChild(row);
     const ng=document.createElement("button"); ng.className="pick"; ng.style.marginTop="6px"; ng.textContent=o.neg?"💰 Schon verhandelt":"💰 Mehr Gage verhandeln"; ng.disabled=!!o.neg;
-    ng.onclick=()=>{ o.neg=true; const ok=chance(.5+(S.rel[o.agent]-50)/300+(tal('verhandeln')?.1:0));
+    ng.onclick=()=>{ o.neg=true; const ok=chance(.5+(S.rel[o.agent]-50)/300+(.06*tal('verhandeln')));
       if(ok){ o.pay=Math.round(o.pay*1.15/5)*5; addRel(o.agent,1); pushMsg("me","Geht da noch etwas bei der Gage?"); pushMsg("agent",`Okay, ${o.pay} $. Mehr ist nicht drin.`,ag.name); }
       else if(chance(.25)){ P.offers=P.offers.filter(x=>x.id!==o.id); addRel(o.agent,-4); pushMsg("me","Geht da noch etwas bei der Gage?"); pushMsg("agent","Dann eben nicht. Das Angebot ist weg.",ag.name); }
       else { pushMsg("me","Geht da noch etwas bei der Gage?"); pushMsg("agent","Nein, die Summe steht.",ag.name); }
@@ -607,12 +651,13 @@ const APPS=[
   {id:"story",   name:"Story",       ico:"📖", c:"linear-gradient(160deg,#b184ff,#5b3fd1)", view:"phStory",   title:"📖 Story"},
   {id:"bank",    name:"Bank",        ico:"🏦", c:"linear-gradient(160deg,#4fd3e8,#1d6fb8)", view:"phBank",    title:"🏦 Bank"},
   {id:"web",     name:"Internet",    ico:"🌐", c:"linear-gradient(160deg,#6fb7ff,#2a62d9)", view:"phWeb",     title:"🌐 Internet"},
-  {id:"gram",    name:"Gram",        ico:"📸", c:"linear-gradient(160deg,#f9a03f,#d6249f)", view:"phGram",    title:"📸 Gram"},
+  {id:"gram",    name:"Gram",        ico:"📸", c:"linear-gradient(160deg,#f9a03f,#d6249f)", view:"phGram",    title:"📸 Gram", badge:()=>socUnread()},
   {id:"spark",   name:"Spark",       ico:"🔥", c:"linear-gradient(160deg,#ff7a7a,#e0245e)", view:"phSpark",   title:"🔥 Spark"},
   {id:"comp",    name:"Begleitung",  ico:"🥂", c:"linear-gradient(160deg,#d9b36a,#7a4a1e)", view:"phComp",    title:"🥂 Begleitservice", show:()=>S.fame>=5},
   {id:"probe",   name:"Probe",       ico:"🎭", c:"linear-gradient(160deg,#9bd36b,#2f8a4a)", view:"phProbe",   title:"🎭 Textprobe"},
   {id:"eats",    name:"Eats",        ico:"🍔", c:"linear-gradient(160deg,#ffd45c,#e8872a)", view:"phEats",    title:"🍔 Eats"},
   {id:"help",    name:"Hilfe",        ico:"🆘", c:"linear-gradient(160deg,#ff9bb8,#d63a6a)", view:"phHelp",    title:"🆘 Hilfe", show:()=>S.sucht>0},
+  {id:"spiele",  name:"Spiele",      ico:"🎮", c:"linear-gradient(160deg,#7aa2ff,#3a46c9)", view:"phSpiele",  title:"🎮 Minispiele"},
   {id:"boerse",  name:"Börse",       ico:"📈", c:"linear-gradient(160deg,#6be0a4,#157a52)", view:"phBoerse",  title:"📈 Börse"},
   {id:"talente", name:"Talente",     ico:"🌟", c:"linear-gradient(160deg,#ffe27a,#d89a1c)", view:"phTalente", title:"🌟 Talente", badge:()=>spAvail()},
   {id:"cal",     name:"Kalender",    ico:"📅", c:"linear-gradient(160deg,#ffffff,#d6d6e2)", view:"phCal",     title:"📅 Kalender"},
@@ -638,6 +683,7 @@ function setView(v){
   if(v==="probe") renderProbe();
   if(v==="eats") renderEats();
   if(v==="boerse") renderBoerse();
+  if(v==="spiele") renderSpiele();
   if(v==="talente") renderTalente();
   if(v==="contacts") renderContacts();
   if(v==="help") renderHelp();
@@ -645,9 +691,24 @@ function setView(v){
 }
 /* ---------- Dealer (Risiko-System) ---------- */
 function dealerTalk(){
-  story({title:"Ein Typ am Pool", text:`Ein Mann in Sonnenbrille spricht dich an: „Du siehst müde aus. Ich hab etwas, das dich eine Nacht lang wach hält. Alle hier nehmen was.“\n\nDas macht schnell abhängig, und die Folgen sind real: schlechtere Drehs, weniger Kraft, Geldprobleme und irgendwann ein Absturz. Hilfe findest du im Handy (App „Hilfe“).`,
-    choices:[{label:"Kaufen (150 $)", need:150, run:()=>{ S.money-=150; S.energy=Math.min(100,S.energy+40); S.sucht=Math.min(100,S.sucht+10); S.flags.dealer=true; S.log="Du bist kurz wach und hast Energie, aber du merkst, wie du dich daran gewöhnst. Abhängigkeit +10."; logS("Du hast etwas vom Dealer genommen"); }},
+  story({title:"Ein Typ am Pool", text:`Ein Mann in Sonnenbrille spricht dich an: „Ich bin Vic. Wenn du mal etwas brauchst, meld dich. Ich bin diskret.“\n\nDas macht schnell abhängig, und die Folgen sind real: schlechtere Drehs, weniger Kraft, Geldprobleme und irgendwann ein Absturz. Hilfe findest du im Handy (App „Hilfe“).`,
+    choices:[{label:"Kontakt speichern", run:()=>{ S.flags.dealer=true; S.log="Vic steht jetzt in deinen Kontakten. Du entscheidest, ob du ihn je nutzt."; logS("Du hast Vics Nummer gespeichert"); }},
              {label:"Nein danke", run:()=>{ S.log="Du gehst weg. Das war eine gute Entscheidung."; }}]});
+}
+const DEALS=[
+  {id:"wach",   name:"Aufputschpille", price:150, desc:"Energie +40, Abhängigkeit +10", fx:()=>{ S.energy=Math.min(100,S.energy+40); S.sucht=Math.min(100,S.sucht+10); }},
+  {id:"ruhe",   name:"Beruhigungsmittel", price:100, desc:"Stress -30, Abhängigkeit +8", fx:()=>{ S.stress=Math.max(0,S.stress-30); S.sucht=Math.min(100,S.sucht+8); }},
+  {id:"nacht",  name:"Party-Paket", price:250, desc:"Follower +120, Stress +10, Abhängigkeit +15", fx:()=>{ S.followers+=120; S.stress=Math.min(100,S.stress+10); S.sucht=Math.min(100,S.sucht+15); }},
+];
+function dealerCard(box){
+  if(!S.flags.dealer) return;
+  const c=card(`<h4>Vic · Dealer</h4><p>Du entscheidest selbst, ob und wann. Jeder Kauf macht dich abhängiger. Abhängigkeit: ${S.sucht} %. Maximal 2 Käufe pro Tag.</p>`);
+  const n=S.netDay.dealN===S.day?(S.dealCnt||0):0;
+  DEALS.forEach(d=>{ const b=document.createElement("button"); b.className="pick"; b.textContent=`${d.name} · ${d.price} $ · ${d.desc}`; b.disabled=n>=2;
+    b.onclick=()=>{ if(!pay(d.price))return; if(S.netDay.dealN!==S.day){S.netDay.dealN=S.day;S.dealCnt=0;} S.dealCnt++; d.fx(); logS("Du hast bei Vic gekauft"); say(`${d.name} gekauft. ${d.desc}.`); renderContacts(); };
+    c.appendChild(b); });
+  if(S.sucht>0){ const h=document.createElement("p"); h.className="p"; h.textContent="Tipp: Die App „Hilfe“ hilft dir beim Runterkommen."; c.appendChild(h); }
+  box.appendChild(c);
 }
 function drugNight(){
   if(!(S.sucht>0)) return "";
@@ -685,19 +746,66 @@ $("phone").onclick=e=>{ if(e.target===$("phone")) closePhone(); };
 /* ---------- Internet-App: Shoppen & mehr ---------- */
 let webPage=null;
 const SHOP=[
-  {id:"buch",    name:"Buch: Method Acting", desc:"Skill +4 (einmalig)", price:60,  once:true,  apply:()=>{ S.skill+=4; }},
-  {id:"anzug",   name:"Eleganter Anzug", desc:"Bewerbungs- und Casting-Chancen +8 %", price:350, once:true},
-  {id:"headshots",name:"Profi-Headshots", desc:"Chancen +5 %, Ruhm +2", price:200, once:true, apply:()=>{ S.fame+=2; }},
-  {id:"mikro",   name:"Kopfhörer + Mikrofon", desc:"Online-Sprechaufträge zahlen +50 %", price:120, once:true},
-  {id:"fit",    name:"Fitnessstudio-Abo", desc:"Tipp-Kraft +10 %", price:150, once:true},
-  {id:"zahn",   name:"Zahnaufhellung", desc:"Ruhm +3 (einmalig)", price:300, once:true, apply:()=>{ S.fame+=3; }},
-  {id:"style",  name:"Styling & Friseur", desc:"Ruhm +1 (wiederholbar)", price:80, once:false, apply:()=>{ S.fame+=1; }},
-  {id:"pr",     name:"PR-Beraterin (1 Woche)", desc:"Ruhm +4 (wiederholbar)", price:400, once:false, apply:()=>{ S.fame+=4; }},
-  {id:"uhr",    name:"Luxusuhr", desc:"Chancen +4 %, Ruhm +3", price:1200, once:true, apply:()=>{ S.fame+=3; }},
-  {id:"auto",   name:"Sportwagen", desc:"Chancen +6 %, Ruhm +8", price:6000, once:true, apply:()=>{ S.fame+=8; }},
-  {id:"coach",   name:"Schauspiel-Coach (1 Stunde)", desc:"Skill +3, -10 Energie (wiederholbar)", price:100, once:false, apply:()=>{ S.skill+=3; S.energy=Math.max(0,S.energy-10); }},
+  /* Mode */
+  {cat:"Mode",id:"sonnenbrille",name:"Designer-Sonnenbrille",desc:"Chancen +1 %, Ruhm +1",price:120,once:true,b:{chance:.01},apply:()=>{S.fame+=1;}},
+  {cat:"Mode",id:"jacke",name:"Lederjacke",desc:"Chancen +2 %",price:250,once:true,b:{chance:.02}},
+  {cat:"Mode",id:"anzug",name:"Eleganter Anzug",desc:"Chancen +8 %",price:350,once:true,b:{chance:.08}},
+  {cat:"Mode",id:"schuhe",name:"Designer-Schuhe",desc:"Ruhm +1, Chancen +1 %",price:400,once:true,b:{chance:.01},apply:()=>{S.fame+=1;}},
+  {cat:"Mode",id:"parfum",name:"Parfüm",desc:"Chancen +1 %",price:150,once:true,b:{chance:.01}},
+  {cat:"Mode",id:"armband",name:"Armband aus Gold",desc:"Ruhm +2",price:500,once:true,apply:()=>{S.fame+=2;}},
+  {cat:"Mode",id:"maßanzug",name:"Maßanzug vom Schneider",desc:"Chancen +3 %, Ruhm +2",price:900,once:true,b:{chance:.03},apply:()=>{S.fame+=2;}},
+  {cat:"Mode",id:"style",name:"Styling & Friseur",desc:"Ruhm +1 (wiederholbar)",price:80,once:false,apply:()=>{S.fame+=1;}},
+  {cat:"Mode",id:"haut",name:"Hautpflege-Set",desc:"Chancen +1 %, Stress -1 pro Nacht",price:120,once:true,b:{chance:.01,str:1}},
+  {cat:"Mode",id:"zahn",name:"Zahnaufhellung",desc:"Ruhm +3",price:300,once:true,apply:()=>{S.fame+=3;}},
+  /* Technik */
+  {cat:"Technik",id:"headshots",name:"Profi-Headshots",desc:"Chancen +5 %, Ruhm +2",price:200,once:true,b:{chance:.05},apply:()=>{S.fame+=2;}},
+  {cat:"Technik",id:"mikro",name:"Kopfhörer + Mikrofon",desc:"Online-Sprechaufträge +50 %",price:120,once:true},
+  {cat:"Technik",id:"ring",name:"Ringlicht",desc:"Gram-Posts +5 % Follower",price:90,once:true,b:{fol:.05}},
+  {cat:"Technik",id:"phone",name:"Smartphone Pro",desc:"Gram-Posts +10 % Follower",price:800,once:true,b:{fol:.10}},
+  {cat:"Technik",id:"kamera",name:"Kamera-Ausrüstung",desc:"Gram-Posts +15 % Follower",price:1500,once:true,b:{fol:.15}},
+  {cat:"Technik",id:"laptop",name:"Laptop",desc:"Skill +2, Gagen +1 %",price:1200,once:true,b:{pay:.01},apply:()=>{S.skill+=2;}},
+  {cat:"Technik",id:"drohne",name:"Drohne",desc:"Gram-Posts +20 % Follower",price:2500,once:true,b:{fol:.20}},
+  {cat:"Technik",id:"watch",name:"Smartwatch",desc:"Stress -2 pro Nacht",price:300,once:true,b:{str:2}},
+  /* Wohnen */
+  {cat:"Wohnen",id:"couch",name:"Gemütliche Couch",desc:"Stress -3 pro Nacht",price:400,once:true,b:{str:3}},
+  {cat:"Wohnen",id:"matratze",name:"Hochwertige Matratze",desc:"Morgens +5 Energie",price:600,once:true,b:{en:5}},
+  {cat:"Wohnen",id:"pflanzen",name:"Zimmerpflanzen",desc:"Stress -1 pro Nacht",price:80,once:true,b:{str:1}},
+  {cat:"Wohnen",id:"kaffee",name:"Kaffeemaschine",desc:"Morgens +2 Energie",price:250,once:true,b:{en:2}},
+  {cat:"Wohnen",id:"heimkino",name:"Heimkino",desc:"Skill +3, Stress -2 pro Nacht",price:1500,once:true,b:{str:2},apply:()=>{S.skill+=3;}},
+  {cat:"Wohnen",id:"heimstudio",name:"Heimstudio",desc:"Skill +2, Gagen +5 %",price:3000,once:true,b:{pay:.05},apply:()=>{S.skill+=2;}},
+  {cat:"Wohnen",id:"kunst",name:"Kunstwerk fürs Wohnzimmer",desc:"Ruhm +4, Chancen +2 %",price:3500,once:true,b:{chance:.02},apply:()=>{S.fame+=4;}},
+  /* Fitness */
+  {cat:"Fitness",id:"fit",name:"Fitnessstudio-Abo",desc:"Tipp-Kraft +10 %",price:150,once:true},
+  {cat:"Fitness",id:"yoga",name:"Yoga-Matte",desc:"Stress -2 pro Nacht",price:40,once:true,b:{str:2}},
+  {cat:"Fitness",id:"protein",name:"Proteinshake",desc:"Energie +10 (wiederholbar)",price:15,once:false,apply:()=>{S.energy=Math.min(100,S.energy+10);}},
+  {cat:"Fitness",id:"vitamine",name:"Vitamine",desc:"Energie +15 (wiederholbar)",price:30,once:false,apply:()=>{S.energy=Math.min(100,S.energy+15);}},
+  {cat:"Fitness",id:"massage",name:"Massage",desc:"Stress -30 (wiederholbar)",price:120,once:false,apply:()=>{S.stress=Math.max(0,S.stress-30);}},
+  {cat:"Fitness",id:"ptpaket",name:"Personal-Trainer-Paket",desc:"Fitness +3",price:900,once:false,apply:()=>{S.gymLvl=Math.min(10,(S.gymLvl||0)+3);}},
+  /* Bildung */
+  {cat:"Bildung",id:"buch",name:"Buch: Method Acting",desc:"Skill +4",price:60,once:true,apply:()=>{S.skill+=4;}},
+  {cat:"Bildung",id:"buch2",name:"Buch: Verhandeln im Showbusiness",desc:"Gagen +3 %",price:100,once:true,b:{pay:.03}},
+  {cat:"Bildung",id:"buch3",name:"Buch: Präsenz vor der Kamera",desc:"Chancen +2 %",price:100,once:true,b:{chance:.02}},
+  {cat:"Bildung",id:"coach",name:"Schauspiel-Coach (1 Stunde)",desc:"Skill +3, -10 Energie (wiederholbar)",price:100,once:false,apply:()=>{S.skill+=3;S.energy=Math.max(0,S.energy-10);}},
+  {cat:"Bildung",id:"kurs",name:"Online-Kurs Schauspiel",desc:"Skill +5",price:400,once:true,apply:()=>{S.skill+=5;}},
+  {cat:"Bildung",id:"dialekt",name:"Dialekt-Coach",desc:"Skill +3",price:300,once:true,apply:()=>{S.skill+=3;}},
+  {cat:"Bildung",id:"rhetorik",name:"Rhetorik-Seminar",desc:"Chancen +3 %",price:350,once:true,b:{chance:.03}},
+  {cat:"Bildung",id:"medien",name:"Medientraining",desc:"Chancen +3 %, Gagen +2 %",price:600,once:true,b:{chance:.03,pay:.02}},
+  {cat:"Bildung",id:"meister",name:"Meisterkurs in New York",desc:"Skill +10",price:1500,once:true,apply:()=>{S.skill+=10;}},
+  /* Luxus & PR */
+  {cat:"Luxus",id:"uhr",name:"Luxusuhr",desc:"Chancen +4 %, Ruhm +3",price:1200,once:true,b:{chance:.04},apply:()=>{S.fame+=3;}},
+  {cat:"Luxus",id:"kette",name:"Goldkette",desc:"Ruhm +3",price:1800,once:true,apply:()=>{S.fame+=3;}},
+  {cat:"Luxus",id:"auto",name:"Sportwagen",desc:"Chancen +6 %, Ruhm +8",price:6000,once:true,b:{chance:.06},apply:()=>{S.fame+=8;}},
+  {cat:"Luxus",id:"champagner",name:"Champagner-Party",desc:"Ruhm +3, Kontakte +1 (wiederholbar)",price:800,once:false,apply:()=>{S.fame+=3;S.contacts+=1;}},
+  {cat:"Luxus",id:"heli",name:"Helikopter-Rundflug",desc:"Ruhm +4, Follower +150 (wiederholbar)",price:2500,once:false,apply:()=>{S.fame+=4;S.followers+=150;}},
+  {cat:"Luxus",id:"yacht",name:"Yacht-Wochenende",desc:"Ruhm +6, Follower +250, Stress -30 (wiederholbar)",price:5000,once:false,apply:()=>{S.fame+=6;S.followers+=250;S.stress=Math.max(0,S.stress-30);}},
+  {cat:"Luxus",id:"jet",name:"Privatjet-Flug",desc:"Ruhm +12, Follower +500 (wiederholbar)",price:12000,once:false,apply:()=>{S.fame+=12;S.followers+=500;}},
+  {cat:"Luxus",id:"pr",name:"PR-Beraterin (1 Woche)",desc:"Ruhm +4 (wiederholbar)",price:400,once:false,apply:()=>{S.fame+=4;}},
+  {cat:"Luxus",id:"ads",name:"Werbeanzeige für dein Profil",desc:"Follower +100 (wiederholbar)",price:200,once:false,apply:()=>{S.followers+=100;}},
+  {cat:"Luxus",id:"kampagne",name:"PR-Kampagne",desc:"Follower +300, Ruhm +2 (wiederholbar)",price:1000,once:false,apply:()=>{S.followers+=300;S.fame+=2;}},
 ];
-const itemBonus = () => (S.items.anzug?.08:0)+(S.items.headshots?.05:0)+(S.items.uhr?.04:0)+(S.items.auto?.06:0)+(tal('charme')?.05:0);
+const ib = key => SHOP.reduce((a,it)=>a+((S.items&&S.items[it.id]&&it.b&&it.b[key])||0),0);
+let shopCat="Mode";
+const itemBonus = () => ib('chance')+(.04*tal('charme'))+(relOK('priya')?.05:0);
 const dayLimit = k => S.netDay[k]===S.day;
 function buyItem(it){
   if(it.once && S.items[it.id]) return;
@@ -721,7 +829,9 @@ function newsLines(){
 }
 const WEB={
   shop:{ico:"🛍", name:"Shoppen", sub:"Mode, Technik, Bücher", url:"shoply.test/alles-fuer-schauspieler", render(box){
-    SHOP.forEach(it=>{
+    const cats=[...new Set(SHOP.map(i=>i.cat))]; const tb=document.createElement("div"); tb.style.cssText="display:flex;flex-wrap:wrap;gap:6px";
+    cats.forEach(c=>{ const b=document.createElement("button"); b.textContent=c; b.style.cssText="padding:6px 10px;font-size:12px"; if(c===shopCat) b.className="go"; b.onclick=()=>{ shopCat=c; renderWeb(); }; tb.appendChild(b); }); box.appendChild(tb);
+    SHOP.filter(i=>i.cat===shopCat).forEach(it=>{
       const owned=it.once&&S.items[it.id];
       const c=card(`<h4>${it.name}</h4><p>${it.desc}<br><span class="p">${it.price} $</span></p>`);
       const b=document.createElement("button"); b.className="go";
@@ -798,15 +908,98 @@ function renderBank(){
   );
   loanButtons(box);
 }
-const SPONSORS=["FitBox Proteinriegel","Luna Parfüm","Sunset Sonnenbrillen","Drive Energy Drink"];
+/* ---------- Gram als Social Network ---------- */
+const SOC=[
+  {id:"kira",  name:"Kira Bloomfield", h:"@kira.bloom",   e:"💃", ind:true,  role:"Darstellerin", caps:["Backstage nach einem langen Tag ✨","Neuer Look, neues Glück","Danke für 100k! 💕"]},
+  {id:"jolie", name:"Jolie Marchetti", h:"@jolie.m",      e:"🌹", ind:true,  role:"Darstellerin", caps:["Sonntag am Pool ☀️","Set-Alltag in LA","Kaffee ist mein Co-Star ☕"]},
+  {id:"nadia", name:"Nadia Frost",     h:"@nadiafrost",   e:"❄️", ind:true,  role:"Darstellerin", caps:["Neues Projekt kommt bald 👀","Workout vor dem Dreh","Nachtschicht im Studio 🌙"]},
+  {id:"bella", name:"Bella Okafor",    h:"@bella.o",      e:"🌴", ind:true,  role:"Darstellerin", caps:["Strandtag nach dem Dreh","Neue Woche, neue Chancen","Fans sind die Besten 🙏"]},
+  {id:"skye",  name:"Skye Hartwell",   h:"@skyehartwell", e:"🌙", ind:true,  role:"Darstellerin", caps:["Spätschicht am Set","Reisen und Arbeiten ✈️","Wer kommt zur Party am Freitag?"]},
+  {id:"tom",   name:"Tom Becker",      h:"@tom.directs",  e:"🎬", ind:false, role:"Regisseur",    caps:["Suche Gesichter für ein neues Projekt","Drehtag 12 von 20","Licht ist alles."]},
+  {id:"lucy",  name:"Lucy Park",       h:"@lucy.makeup",  e:"💄", ind:false, role:"Make-up",      caps:["Vorher/Nachher ✨","Tipps für die Kamera","Make-up-Tisch bei Sonnenaufgang"]},
+  {id:"max",   name:"Max Dorn",        h:"@maxbehindcam", e:"📷", ind:false, role:"Kameramann",   caps:["Goldene Stunde in LA","Neues Objektiv, neue Bilder","Hinter der Kamera"]},
+  {id:"elena", name:"Elena Rossi",     h:"@elena.press",  e:"📰", ind:false, role:"Journalistin", caps:["Wer wird der nächste Star?","Interview-Termine diese Woche","Neues aus der Branche"]},
+  {id:"chris", name:"Chris",           h:"@chris_fan92",  e:"🙌", ind:false, role:"Fan",          caps:["Bester Film des Jahres?","Wer kennt tolle Newcomer?","Kino-Abend 🍿"]},
+  {id:"dana",  name:"Dana Ortiz",      h:"@dana.casting", e:"📋", ind:false, role:"Casting",      caps:["Neue Castings offen","Tipps für dein Self-Tape","Heute 40 Bewerbungen gesehen"]},
+];
+const socU = id => SOC.find(u=>u.id===id);
+const GRADS=["#f9a03f,#d6249f","#4fd3e8,#1d6fb8","#b184ff,#5b3fd1","#6be0a4,#157a52","#ffd45c,#e8872a","#ff7a7a,#e0245e","#9bd36b,#2f8a4a","#d9b36a,#7a4a1e","#6fb7ff,#2a62d9","#ff9bb8,#d63a6a","#a8aebb,#5d6472","#1b2a49,#e07b39"];
+const POST_EMO=["🌅","🏋️","🍸","🌴","🎬","☕","🚗","🎶","🌃","🍕","✈️","📸"];
+let gramTab="feed", gramChat=null;
+function soc(){ if(!S.soc) S.soc={follow:{},fb:{},liked:{},commented:{},chats:{},feed:null}; return S.soc; }
+function postImg(n){ const i=(n-1)%12; return `<div class="pimg" style="background:linear-gradient(160deg,${GRADS[i]})"><span>${POST_EMO[i]}</span><img src="images/feed/feed_${i+1}.jpg" alt="" onerror="this.remove()"></div>`; }
+function makeFeed(){
+  const sc=soc(); if(sc.feed&&sc.feed.day===S.day) return sc.feed.posts;
+  const pool=[]; SOC.forEach(u=>{ pool.push(u); if(sc.follow[u.id]) pool.push(u,u); });
+  const posts=[]; for(let i=0;i<6;i++){ const u=pickR(pool); posts.push({id:S.day+"_"+i,u:u.id,cap:pickR(u.caps),img:1+Math.floor(Math.random()*12),likes:Math.round(50+Math.random()*900)}); }
+  sc.feed={day:S.day,posts}; return posts;
+}
+function socUnread(){ const sc=S.soc; if(!sc) return 0; return Object.values(sc.chats).reduce((a,c)=>a+(c.unread||0),0); }
+function chatOf(uid){ const sc=soc(); if(!sc.chats[uid]) sc.chats[uid]={msgs:[],unread:0,day:S.day}; return sc.chats[uid]; }
+function userRel(uid){ return S.rel[uid]==null?40:S.rel[uid]; }
+function dmFrom(uid,text){ const c=chatOf(uid); c.msgs.push({f:"them",t:text}); c.unread=(c.unread||0)+1; }
+function socNight(){
+  const sc=soc(); if(!chance(.35)) return; const cand=SOC.filter(u=>sc.fb[u.id]||userRel(u.id)>=50||S.fame>=15);
+  if(!cand.length) return; const u=pickR(cand);
+  dmFrom(u.id, u.ind?pickR(["Hey, ich hab von dir gehört. Lust, dich mal zu treffen?","Du bist mir aufgefallen. Hast du Zeit für einen Kaffee?"]):pickR(["Hi, tolle Arbeit bisher! Wir sollten uns mal austauschen.","Hast du Lust, dich mal zu treffen?"]));
+}
+function openClip(folder,prefix,count,text){
+  const v=$("dateVid"), order=[...Array(count).keys()].map(i=>i+1).sort(()=>Math.random()-.5); let n=0;
+  const next=()=>{ if(n>=order.length){ v.removeAttribute("src"); v.load(); return; } v.src=VIDEO_FOLDER+folder+"/"+prefix+"_"+order[n++]+".mp4"; v.load(); v.play().catch(()=>{}); };
+  v.onerror=next; next(); $("dateTxt").textContent=text; $("dateView").classList.add("show");
+}
 function renderGram(){
   const box=$("phGram"); box.innerHTML="";
+  const tabs=document.createElement("div"); tabs.className="row2"; tabs.style.gridTemplateColumns="repeat(3,1fr)";
+  [["feed","🏠 Feed"],["chat","✉️ Chats"+(socUnread()?` (${socUnread()})`:"")],["me","👤 Profil"]].forEach(([k,l])=>{ const b=document.createElement("button"); b.textContent=l; if(gramTab===k) b.className="go"; b.onclick=()=>{ gramTab=k; gramChat=null; renderGram(); }; tabs.appendChild(b); });
+  box.appendChild(tabs);
+  if(gramTab==="me") return renderGramProfile(box);
+  if(gramTab==="chat") return renderChats(box);
+  renderFeed(box);
+}
+function renderFeed(box){
+  const sc=soc(); makeFeed().forEach(po=>{ const u=socU(po.u);
+    const c=card(`<h4>${u.e} ${u.name}</h4><p style="margin:0 0 6px">${u.h} · ${u.role}</p>`);
+    c.insertAdjacentHTML("beforeend",postImg(po.img)); c.insertAdjacentHTML("beforeend",`<p style="margin:6px 0">${po.cap}<br><span class="p">❤️ ${fmt(po.likes+(sc.liked[po.id]?1:0))}</span></p>`);
+    const r=document.createElement("div"); r.className="row2"; r.style.gridTemplateColumns="repeat(3,1fr)";
+    const lk=document.createElement("button"); lk.textContent=sc.liked[po.id]?"❤️ Geliked":"🤍 Like"; lk.disabled=!!sc.liked[po.id];
+    lk.onclick=()=>{ sc.liked[po.id]=true; S.rel[u.id]=clampRel(userRel(u.id)+1); if(chance(.12+(u.ind?.08:0))) dmFrom(u.id,"Danke für den Like! 😊"); S.followers+=1; save(); renderGram(); };
+    const cm=document.createElement("button"); cm.textContent=sc.commented[po.id]?"💬 Kommentiert":"💬 Kommentar"; cm.disabled=!!sc.commented[po.id];
+    cm.onclick=()=>{ const o=["🔥 Wow!","Sieht super aus","Lass uns mal zusammen arbeiten"]; story({title:u.name,text:`Kommentar zu: „${po.cap}“`,choices:o.map((t,i)=>({label:t,run:()=>{ sc.commented[po.id]=true; S.rel[u.id]=clampRel(userRel(u.id)+(i===2?4:2)); S.followers+=2+i*3; if(i===2&&chance(.5+(S.fame/200))){ dmFrom(u.id,u.ind?"Gute Idee. Wollen wir uns mal treffen?":"Gerne! Lass uns reden."); S.log="Sie hat dir geantwortet: Schau in deine Chats."; } else S.log="Dein Kommentar kommt gut an."; }})) }); };
+    const fo=document.createElement("button"); fo.textContent=sc.follow[u.id]?"✅ Gefolgt":"➕ Folgen"; fo.disabled=!!sc.follow[u.id];
+    fo.onclick=()=>{ sc.follow[u.id]=true; const fb=chance(Math.min(.9,.2+S.fame/100)); if(fb){ sc.fb[u.id]=true; S.followers+=5; dmFrom(u.id,"Danke fürs Folgen! Ich folge zurück. 😊"); S.log=`${u.name} folgt dir zurück.`; } else S.log=`Du folgst ${u.name}.`; save(); renderGram(); render(); };
+    r.append(lk,cm,fo); c.appendChild(r); box.appendChild(c); });
+}
+const REPLIES=[["Hey, schön von dir zu hören!",["Freut mich auch!","Danke, dir auch!","Wie läuft's bei dir?"]],["Wie läuft's am Set?",["Viel Arbeit, aber gut.","Anstrengend, aber ich liebe es.","Ich lerne jeden Tag dazu."]]];
+function renderChats(box){
+  const sc=soc();
+  if(gramChat){ const u=socU(gramChat), c=chatOf(gramChat); c.unread=0;
+    const back=document.createElement("button"); back.textContent="‹ Zurück"; back.onclick=()=>{ gramChat=null; renderGram(); }; box.appendChild(back);
+    box.appendChild(card(`<h4>${u.e} ${u.name}</h4><p>${u.role} · Vertrauen ${userRel(u.id)} %</p>`,"act"));
+    const log=card(c.msgs.length?c.msgs.slice(-8).map(m=>`<p style="margin:2px 0;color:${m.f==="me"?"var(--gold)":"var(--text)"}">${m.f==="me"?"Du: ":u.name.split(" ")[0]+": "}${esc(m.t)}</p>`).join(""):"<p>Noch keine Nachrichten.</p>"); box.appendChild(log);
+    const wr=document.createElement("button"); wr.className="pick"; wr.textContent="✍️ Schreiben (-3 Energie)"; wr.disabled=S.netDay["w_"+u.id]===S.day;
+    wr.onclick=()=>{ const q=pickR(REPLIES); const o=q[1]; story({title:u.name,text:"Was schreibst du?",choices:[...o,"Lust auf einen Kaffee?"].map((t,i)=>({label:t,run:()=>{ if(!need(3))return; S.energy-=3; S.netDay["w_"+u.id]=S.day; c.msgs.push({f:"me",t}); S.rel[u.id]=clampRel(userRel(u.id)+3);
+      if(i===3){ const ok=userRel(u.id)>=48; c.msgs.push({f:"them",t:ok?"Gerne! Wann hast du Zeit?":"Heute passt es nicht, ein andermal vielleicht."}); } else c.msgs.push({f:"them",t:pickR(["Das freut mich. 😊","Klingt gut!","Danke dir. Wie geht's weiter bei dir?"])}); }})) }); };
+    box.appendChild(wr);
+    const mt=document.createElement("button"); mt.className="go pick"; const done=S.netDay["t_"+u.id]===S.day; mt.textContent=done?"Heute schon getroffen":`🥂 Treffen (60 $, -15 Energie)`; mt.disabled=done||userRel(u.id)<48;
+    if(userRel(u.id)<48) mt.textContent="🔒 Vertrauen 48 % nötig";
+    mt.onclick=()=>{ if(!need(15)||!pay(60))return; S.energy-=15; S.netDay["t_"+u.id]=S.day; S.rel[u.id]=clampRel(userRel(u.id)+5); const x=Math.random(); let t;
+      if(x<.4){ S.contacts++; t=`Das Treffen mit ${u.name} bringt dich weiter. Kontakte +1.`; } else if(x<.75){ const f=40+Math.round(Math.random()*60); S.followers+=f; t=`Ein gemeinsames Foto mit ${u.name} geht rum. Follower +${f}.`; } else t=`Netter Abend mit ${u.name}.`;
+      c.msgs.push({f:"them",t:"Das war schön. Bis bald!"}); logS(t); S.log=t;
+      if(u.ind && userRel(u.id)>=60 && chance(.3)){ openClip("treffen","treffen",6,t); } else { say(t); }
+      save(); renderGram(); render(); };
+    box.appendChild(mt); return; }
+  const ids=Object.keys(sc.chats); if(!ids.length) box.appendChild(card("<h4>Noch keine Chats</h4><p>Folge Leuten im Feed, kommentiere und like. Dann schreiben sie dir.</p>"));
+  ids.forEach(id=>{ const u=socU(id), c=sc.chats[id]; const b=document.createElement("button"); b.className="pick"; b.textContent=`${u.e} ${u.name}${c.unread?` (${c.unread} neu)`:""}`; b.onclick=()=>{ gramChat=id; renderGram(); }; box.appendChild(b); });
+}
+const SPONSORS=["FitBox Proteinriegel","Luna Parfüm","Sunset Sonnenbrillen","Drive Energy Drink"];
+function renderGramProfile(box){
   box.appendChild(card(`<h4>Dein Profil</h4><p style="font-size:26px;font-weight:700;color:var(--text);margin:0">${fmt(S.followers)} Follower</p><p>Je mehr Follower, desto mehr Ruhm und Geld.</p>`,"act"));
   const c1=card(`<h4>Foto posten</h4><p>Ein Bild von deinem Tag.<br><span class="p">-10 Energie · einmal pro Tag</span></p>`);
   const b1=document.createElement("button"); b1.className="go";
   if(dayLimit("post")){ b1.textContent="Heute gepostet"; b1.disabled=true; }
   else { b1.textContent="Posten"; b1.onclick=()=>{ if(!need(10))return; S.energy-=10; S.netDay.post=S.day;
-    const f=Math.round(10+S.fame*2+(S.items.style?0:0)+Math.random()*25+(S.home||0)*10); S.followers+=f;
+    const f=Math.round((10+S.fame*2+Math.random()*25+(S.home||0)*10)*(relOK('leo')?1.3:1)*(1+ib('fol'))); S.followers+=f;
     if(S.followers>=Math.floor(S.followers/400)*400+0 && Math.floor(S.followers/400)>(S.gFame||0)){ const n=Math.floor(S.followers/400)-(S.gFame||0); S.gFame=Math.floor(S.followers/400); S.fame+=n; say(`Dein Post läuft gut: Follower +${f}. Ruhm +${n}!`); } else say(`Dein Post kommt an: Follower +${f}.`);
     phStatus(); renderGram(); }; }
   c1.appendChild(b1); box.appendChild(c1);
@@ -864,6 +1057,68 @@ const OCCASIONS=[
 ];
 let compSel=null;
 const DATE_CLIPS=6;
+/* ---------- Minispiel-Engine ---------- */
+let mgT=[];
+function mgStop(){ mgT.forEach(t=>{ clearInterval(t); clearTimeout(t); }); mgT=[]; $("mg").classList.remove("show"); }
+$("mgX").onclick=mgStop;
+function mgOpen(title,info){ $("mgT").textContent=title; $("mgInfo").textContent=info||""; $("mgA").innerHTML=""; $("mg").classList.add("show"); $("mgX").textContent="Abbrechen"; }
+function mgFinish(sc,msg,done){ mgT.forEach(t=>{ clearInterval(t); clearTimeout(t); }); mgT=[]; $("mgA").innerHTML=`<p style="font-size:20px;text-align:center">${msg}<br><b style="color:var(--gold)">${Math.round(sc*100)} %</b></p>`; $("mgX").textContent="Weiter"; $("mgX").onclick=()=>{ $("mgX").onclick=mgStop; mgStop(); done(sc); }; }
+const MG={
+  seq(title,info,items,len,done){ mgOpen(title,info); const A=$("mgA"); let seq=[],i=0,show=true,ok=0;
+    for(let k=0;k<len;k++) seq.push(Math.floor(Math.random()*items.length));
+    const btns=items.map((e,k)=>{ const b=document.createElement("button"); b.className="sq"; b.textContent=e; b.disabled=true; A.appendChild(b); return b; });
+    let step=0; const t=setInterval(()=>{ btns.forEach(b=>b.style.borderColor=""); if(step<seq.length){ btns[seq[step]].style.borderColor="var(--gold)"; btns[seq[step]].style.background="#444"; setTimeout(()=>btns[seq[step-1]]&&(btns[seq[step-1]].style.background=""),300); step++; } else { clearInterval(t); btns.forEach(b=>{ b.disabled=false; b.style.background=""; }); $("mgInfo").textContent="Du bist dran: gleiche Reihenfolge!"; } },650); mgT.push(t);
+    btns.forEach((b,k)=>b.onclick=()=>{ if(i>=seq.length)return; if(k===seq[i]) ok++; i++; b.style.background="#355"; setTimeout(()=>b.style.background="",150); if(i>=seq.length) mgFinish(ok/len,ok===len?"Perfekt!":"Geschafft",done); }); },
+  timing(title,info,rounds,done){ mgOpen(title,info); const A=$("mgA"); A.style.flexDirection="column"; let r=0,score=0,pos=0,dir=1;
+    const bar=document.createElement("div"); bar.className="tbar"; const z=document.createElement("div"); z.className="zone"; const mk=document.createElement("div"); mk.className="mk"; bar.append(z,mk);
+    const stop=document.createElement("button"); stop.className="go"; stop.textContent="STOP"; stop.style.width="100%"; stop.style.height="56px"; A.append(bar,stop);
+    const newZone=()=>{ const w=20+Math.random()*6, l=10+Math.random()*(80-w); z.style.left=l+"%"; z.style.width=w+"%"; z._l=l; z._w=w; }; newZone();
+    const t=setInterval(()=>{ pos+=dir*(2.2+r*.5); if(pos>=100){pos=100;dir=-1;} if(pos<=0){pos=0;dir=1;} mk.style.left=pos+"%"; },16); mgT.push(t);
+    stop.onclick=()=>{ const c=pos, mid=z._l+z._w/2, d=Math.abs(c-mid); score+= d<=z._w/2?1:Math.max(0,1-(d-z._w/2)/30); r++; if(r>=rounds){ A.style.flexDirection=""; mgFinish(score/rounds,"Fertig",done); } else { newZone(); $("mgInfo").textContent=`Runde ${r+1}/${rounds}`; } }; },
+  react(title,info,rounds,done){ mgOpen(title,info); const A=$("mgA"); let r=0,score=0,t0=0,green=false,tm=null;
+    const b=document.createElement("button"); b.style.cssText="width:100%;height:150px;font-size:22px"; A.appendChild(b);
+    const next=()=>{ green=false; b.style.background="#5a2020"; b.textContent="Warte …"; tm=setTimeout(()=>{ green=true; t0=performance.now(); b.style.background="#1f6a3a"; b.textContent="JETZT!"; },1000+Math.random()*2000); mgT.push(tm); };
+    b.onclick=()=>{ if(!green){ clearTimeout(tm); score+=0; r++; $("mgInfo").textContent="Zu früh!"; } else { const ms=performance.now()-t0; score+= ms<350?1:ms<600?.6:.25; r++; $("mgInfo").textContent=`${Math.round(ms)} ms`; green=false; }
+      if(r>=rounds) mgFinish(score/rounds,"Fertig",done); else next(); };
+    next(); },
+  tapfast(title,info,sec,goal,done){ mgOpen(title,info); const A=$("mgA"); let n=0,start=0,left=sec;
+    const b=document.createElement("button"); b.className="go"; b.style.cssText="width:100%;height:150px;font-size:28px"; b.textContent="TIPPEN!"; A.appendChild(b);
+    b.onclick=()=>{ if(!start){ start=1; const t=setInterval(()=>{ left--; $("mgInfo").textContent=`${left}s · ${n}`; if(left<=0){ b.disabled=true; mgFinish(Math.min(1,n/goal),`${n} Mal`,done); } },1000); mgT.push(t); } n++; $("mgInfo").textContent=`${left}s · ${n}`; }; },
+  odd(title,info,pairs,rounds,done){ mgOpen(title,info); const A=$("mgA"); let r=0,ok=0; const build=()=>{ A.innerHTML=""; const [a,b]=pickR(pairs); const k=Math.floor(Math.random()*20);
+      for(let i=0;i<20;i++){ const el=document.createElement("button"); el.className="sq"; el.style.cssText="width:56px;height:46px;font-size:22px"; el.textContent=i===k?b:a; el.onclick=()=>{ if(i===k) ok++; r++; if(r>=rounds) mgFinish(ok/rounds,"Fertig",done); else build(); }; A.appendChild(el); } };
+    build(); const t=setTimeout(()=>mgFinish(ok/rounds,"Zeit abgelaufen",done),15000); mgT.push(t); },
+  targets(title,info,sec,goal,done){ mgOpen(title,info); const A=$("mgA"); A.style.height="210px"; A.style.display="block"; let hits=0,left=sec;
+    const spawn=()=>{ A.innerHTML=""; const b=document.createElement("button"); b.className="sq"; b.textContent="🎯"; b.style.cssText="position:absolute;width:48px;height:48px;font-size:22px;padding:0;left:"+Math.random()*(A.clientWidth-52)+"px;top:"+Math.random()*(A.clientHeight-52)+"px"; b.onpointerdown=e=>{ e.preventDefault(); hits++; spawn(); }; A.appendChild(b); };
+    spawn(); const t=setInterval(()=>{ left--; $("mgInfo").textContent=`${left}s · Treffer ${hits}`; if(left<=0){ A.style.display=""; A.style.height=""; mgFinish(Math.min(1,hits/goal),`${hits} Treffer`,done); } },1000); mgT.push(t); },
+};
+const MINI={
+  apartment:{label:"🎮 Text auswendig lernen", en:15, run:d=>MG.seq("Text auswendig lernen","Merke dir die Reihenfolge.",["📖","✍️","🎭","🎬"],5,d), win:sc=>{ const k=sc>=.8?2:sc>=.5?1:0; S.skill+=k; return `Skill +${k}.`; }},
+  schule:   {label:"🎮 Fehler im Skript finden", en:10, run:d=>MG.odd("Fehler im Skript","Finde das andere Symbol, 5 Runden.",[["📄","📃"],["✏️","🖊️"],["🎭","😐"]],5,d), win:sc=>{ const k=sc>=.8?2:sc>=.4?1:0; S.skill+=k; return `Skill +${k}.`; }},
+  diner:    {label:"🎮 Tablett balancieren", en:10, run:d=>MG.timing("Tablett balancieren","Stoppe den Balken in der grünen Zone.",3,d), win:sc=>{ const m=Math.round(20+sc*90); S.money+=m; return `Trinkgeld +${m} $.`; }},
+  casting:  {label:"🎮 Als Erster aufgerufen werden", en:10, run:d=>MG.react("Reaktion","Tippe, sobald es grün wird. 3 Runden.",3,d), win:sc=>{ if(sc>=.6){ S.contacts++; return "Die Assistentin merkt sich dich. Kontakte +1."; } return "Heute ohne Wirkung."; }},
+  party:    {label:"🎮 Tanzwettbewerb", en:15, run:d=>MG.timing("Tanzwettbewerb","Triff den Takt: Stoppe in der grünen Zone.",4,d), win:sc=>{ const f=Math.round(sc*80); S.followers+=f; if(sc>=.8) S.fame+=1; return `Follower +${f}${sc>=.8?", Ruhm +1":""}.`; }},
+  gym:      {label:"🎮 Hanteln stemmen", en:15, run:d=>MG.tapfast("Hanteln stemmen","Tippe so schnell du kannst, 6 Sekunden.",6,35,d), win:sc=>{ if(sc>=.7){ S.gymLvl=Math.min(10,(S.gymLvl||0)+1); return "Fitness +1."; } return "Zu schwach heute."; }},
+  strand:   {label:"🎮 Muscheln finden", en:5, run:d=>MG.odd("Muscheln finden","Finde die andere Muschel, 5 Runden.",[["🐚","🦪"],["🌊","💧"],["🌴","🌵"]],5,d), win:sc=>{ const m=Math.round(sc*60); S.money+=m; S.stress=Math.max(0,S.stress-10); return `Du verkaufst Funde für ${m} $. Stress -10.`; }},
+  bar:      {label:"🎮 Cocktail mixen", en:10, run:d=>MG.seq("Cocktail mixen","Merke dir die Zutaten.",["🍋","🍓","🍸","🧊"],6,d), win:sc=>{ const m=Math.round(30+sc*120); S.money+=m; return `Trinkgeld +${m} $.`; }},
+};
+const MINI_NAMES={apartment:"Text lernen",schule:"Skript-Fehler",diner:"Tablett",casting:"Reaktion",party:"Tanzen",gym:"Hanteln",strand:"Muscheln",bar:"Cocktail"};
+const miniLeft = key => 2-(S.netDay["mg_"+key+"d"]===S.day?(S.netDay["mg_"+key]||0):0);
+function runMini(key){
+  const m=MINI[key]; if(!m) return; const k="mg_"+key, n=2-miniLeft(key);
+  if(n>=2) return say("Heute hast du das genug gespielt.");
+  if(!need(m.en)) return; S.energy-=m.en; S.netDay[k+"d"]=S.day; S.netDay[k]=n+1;
+  $("phone").classList.remove("show");
+  m.run(sc=>{ const t=m.win(sc); say(`Minispiel vorbei: ${Math.round(sc*100)} %. ${t}`); });
+}
+function miniAction(){
+  const m=MINI[sceneKey]; if(!m) return null;
+  return {label:m.label, sub:`-${m.en} Energie, noch ${miniLeft(sceneKey)}x heute`, run:()=>runMini(sceneKey)};
+}
+function renderSpiele(){
+  const box=$("phSpiele"); box.innerHTML="";
+  box.appendChild(card("<h4>Minispiele</h4><p>Starte sie, wann du willst, egal wo du bist. Jedes Spiel geht 2x pro Tag und kostet Energie.</p>","act"));
+  Object.keys(MINI).forEach(k=>{ const m=MINI[k]; const c=card(`<h4>${m.label.replace("🎮 ","")}</h4><p>Energie -${m.en} · noch ${miniLeft(k)}x heute</p>`); const b=document.createElement("button"); b.className="go"; b.textContent="Starten"; b.disabled=miniLeft(k)<=0; b.onclick=()=>runMini(k); c.appendChild(b); box.appendChild(c); });
+}
 function playDateVideo(text){
   const v=$("dateVid"), order=[...Array(DATE_CLIPS).keys()].map(i=>i+1).sort(()=>Math.random()-.5); let n=0;
   const next=()=>{ if(n>=order.length){ v.removeAttribute("src"); v.load(); return; } v.src=VIDEO_FOLDER+"dates/date_"+order[n++]+".mp4"; v.load(); v.play().catch(()=>{}); };
@@ -936,14 +1191,16 @@ const TALENTS=[
   ["netz","🌐 Netzwerker","Networken gelingt öfter"],
   ["ruhe","🧘 Gelassenheit","Drehs machen nur halb so viel Stress"],
 ];
-const spEarned = () => Math.floor(S.fame/8)+Math.floor(S.skill/10);
+const spEarned = () => Math.floor(S.fame/5)+Math.floor(S.skill/6)+((S.gymLvl||0)>=10?2:0);
 const spAvail = () => Math.max(0,spEarned()-(S.spSpent||0));
 function renderTalente(){
   const box=$("phTalente"); box.innerHTML="";
-  box.appendChild(card(`<h4>Talentpunkte: ${spAvail()}</h4><p>Du bekommst Punkte durch Ruhm (alle 8) und Skill (alle 10).</p>`,"act"));
-  TALENTS.forEach(([id,n,d])=>{ const c=card(`<h4>${n}</h4><p>${d}</p>`); const b=document.createElement("button"); b.className="go";
-    if(S.talents[id]){ b.textContent="✅ Freigeschaltet"; b.disabled=true; } else if(spAvail()<1){ b.textContent="🔒 1 Punkt nötig"; b.disabled=true; }
-    else { b.textContent="Freischalten (1 Punkt)"; b.onclick=()=>{ S.spSpent++; S.talents[id]=true; logS("Talent: "+n); say(`Talent freigeschaltet: ${n}.`); renderTalente(); }; }
+  box.appendChild(card(`<h4>Talentpunkte: ${spAvail()}</h4><p>Punkte bekommst du durch Ruhm (alle 5), Skill (alle 6) und Fitness. Jede Stufe kostet mehr: Stufe 1 = 1 Punkt, Stufe 2 = 2 Punkte, und so weiter bis Stufe ${MAXL}.</p>`,"act"));
+  const DESC={kamera:l=>`Ruhm aus Drehs +${l*10} %`,verhandeln:l=>`Gagen +${l*8} %, Feilschen +${l*6} %`,ausdauer:l=>`Morgens +${l*8} Energie`,charme:l=>`Chancen +${l*4} %`,netz:l=>`Networken +${l*8} %`,ruhe:l=>`Stress pro Dreh: ${Math.max(2,10-2*l)} statt 10`};
+  TALENTS.forEach(([id,n])=>{ const lv=tal(id); const c=card(`<h4>${n} · Stufe ${lv}/${MAXL}</h4><p>${lv?"Jetzt: "+DESC[id](lv):"Noch nicht freigeschaltet."}${lv<MAXL?`<br>Nächste Stufe: ${DESC[id](lv+1)}`:""}</p><div class="bar"><i style="width:${lv/MAXL*100}%"></i></div>`);
+    const b=document.createElement("button"); b.className="go"; b.style.marginTop="8px"; const cost=lv+1;
+    if(lv>=MAXL){ b.textContent="✅ Maximal"; b.disabled=true; } else if(spAvail()<cost){ b.textContent=`🔒 ${cost} Punkt${cost>1?"e":""} nötig`; b.disabled=true; }
+    else { b.textContent=`Stufe ${lv+1} (${cost} Punkt${cost>1?"e":""})`; b.onclick=()=>{ S.spSpent+=cost; S.talents[id]=lv+1; logS(`Talent: ${n} Stufe ${lv+1}`); say(`${n} auf Stufe ${lv+1}.`); renderTalente(); }; }
     c.appendChild(b); box.appendChild(c); });
 }
 /* ---------- Börse ---------- */
@@ -1011,6 +1268,28 @@ function renderCal(){
 }
 /* Optionale Porträts: images/personen/<vorname>.jpg (klein geschrieben). Fehlt das Bild, wird nichts angezeigt. */
 function portrait(name){ const f=name.split(" ")[0].toLowerCase().replace(/[^a-z]/g,""); return `<img class="pt" src="images/personen/${f}.jpg" alt="" onerror="this.remove()">`; }
+const NET=[
+  {k:"leo",   name:"Leo Brandt",  role:"Fotograf",  need:2, perk:"Gram-Posts bringen +30 % Follower", meet:{label:"Fotoshooting (40 $, -10 Energie)", cost:40, en:10, fx:()=>{ S.followers+=30+Math.round(Math.random()*40); return "Leo macht tolle Bilder von dir. Follower steigen."; }}},
+  {k:"priya", name:"Priya Nair",  role:"Stylistin", need:4, perk:"Alle Chancen +5 %", meet:{label:"Styling-Termin (80 $)", cost:80, en:5, fx:()=>{ S.fame+=1; return "Priya gibt dir einen neuen Look. Ruhm +1."; }}},
+  {k:"helen", name:"Helen Cross", role:"Anwältin",  need:6, perk:"Schlechte Zufallsereignisse bleiben aus", meet:{label:"Beratungsgespräch (120 $)", cost:120, en:5, fx:()=>{ S.stress=Math.max(0,S.stress-10); return "Helen erklärt dir deine Rechte. Stress -10."; }}},
+  {k:"marco", name:"Marco Diaz",  role:"Trainer",   need:8, perk:"Training bringt doppelt Fitness", meet:{label:"Personal Training (60 $, -20 Energie)", cost:60, en:20, fx:()=>{ S.gymLvl=Math.min(10,(S.gymLvl||0)+1); return "Marco treibt dich an. Fitness +1."; }}},
+];
+const MAIN=[
+  {k:"marla", name:"Marla Voss",   role:"Agentin",       show:()=>!!S.flags.agent, meet:{label:"Kaffee trinken (30 $)", cost:30, en:5, fx:()=>"Ihr plaudert über Pläne. Vertrauen steigt."}},
+  {k:"sunny", name:"Sunny Park",   role:"Online-Agentin",show:()=>!!(S.flags.met&&S.flags.met.sunny), meet:{label:"Chatten (-5 Energie)", cost:0, en:5, fx:()=>"Ein netter Plausch mit Sunny."}},
+  {k:"rex",   name:"Rex Calloway", role:"Harter Verhandler", show:()=>!!(S.flags.met&&S.flags.met.rex), meet:{label:"Mittagessen (80 $)", cost:80, en:5, fx:()=>"Rex prahlt mit Deals. Man muss ihn nehmen, wie er ist."}},
+  {k:"dante", name:"Dante Vale",   role:"Rivale",        show:()=>!!S.flags.rival, meet:{label:"Kaffee trinken (20 $)", cost:20, en:5, fx:()=>"Ihr redet über das Geschäft."}},
+];
+const relOK = k => (S.rel&&(S.rel[k]||0)>=70) && !!NET.find(n=>n.k===k && S.contacts>=n.need);
+function relDecay(){
+  if(!S.relSeen) S.relSeen={};
+  [...MAIN.filter(m=>m.show()), ...NET.filter(n=>S.contacts>=n.need)].forEach(c=>{ if(S.day-(S.relSeen[c.k]||0)>=4) S.rel[c.k]=Math.max(20,(S.rel[c.k]||50)-1); });
+}
+function meetBtn(c,box){
+  const b=document.createElement("button"); b.className="pick"; const done=S.netDay["m_"+c.k]===S.day; b.textContent=done?"Heute getroffen":c.meet.label; b.disabled=done;
+  b.onclick=()=>{ if(!need(c.meet.en)||!pay(c.meet.cost))return; S.energy-=c.meet.en; S.netDay["m_"+c.k]=S.day; if(!S.relSeen) S.relSeen={}; S.relSeen[c.k]=S.day; addRel(c.k,5); say(c.meet.fx()); renderContacts(); };
+  box.appendChild(b);
+}
 function renderContacts(){
   const box=$("phContacts"); box.innerHTML="";
   if(!S.flags.agent && !S.flags.rival) box.append(card("<h4>Noch niemand</h4><p>Du kennst hier noch niemanden. Such dir Kontakte auf Partys.</p>"));
@@ -1020,6 +1299,15 @@ function renderContacts(){
   if(S.flags.agent && S.flags.met && S.flags.met.rex) box.append(card(`${portrait("Rex Calloway")}<h4>Rex Calloway</h4><p>Der harte Verhandler. Vertrauen: ${S.rel.rex} %</p>${rb("rex")}`));
   if(S.flags.rival) box.append(card(`${portrait("Dante Vale")}<h4>Dante Vale</h4><p>${S.flags.rival==="friend"?"Dein Verbündeter.":"Dein Rivale."} Beziehung: ${S.rel.dante} %</p>${rb("dante")}`));
   if(S.flags.kessler) box.append(card(`<h4>Mr. Kessler</h4><p>Der mächtige Produzent.</p>`));
+  /* Treffen mit den Hauptkontakten */
+  const mc=card("<h4>Treffen</h4><p>Pflege deine Beziehungen. Vertrauen sinkt, wenn du dich 4 Tage lang nicht blicken lässt.</p>");
+  MAIN.filter(m=>m.show()).forEach(m=>{ const l=document.createElement("p"); l.style.margin="6px 0 2px"; l.innerHTML=`<b style="color:var(--text)">${m.name}</b> · ${m.role} · Vertrauen ${S.rel[m.k]} %`; mc.appendChild(l); meetBtn(m,mc); });
+  if(mc.querySelectorAll("button").length) box.append(mc);
+  dealerCard(box);
+  /* Branchenkontakte */
+  NET.forEach(n=>{ const un=S.contacts>=n.need;
+    const c=card(`${portrait(n.name)}<h4>${n.name} · ${n.role}</h4><p>${un?`Vertrauen ${S.rel[n.k]||50} %${(S.rel[n.k]||50)>=70?" ✅ Bonus aktiv":""}<br>Bonus ab 70 %: ${n.perk}`:`🔒 ab ${n.need} Kontakten`}</p>`);
+    if(un){ c.insertAdjacentHTML("beforeend",`<div class="bar"><i style="width:${S.rel[n.k]||50}%"></i></div>`); meetBtn(n,c); } box.append(c); });
   PARTNERS.forEach(p=>box.append(card(`${portrait(p.name)}<h4>${p.name}</h4><p>${S.fame<p.minFame?"🔒 ab Ruhm "+p.minFame:pInfo(p)}</p>`)));
 }
 function renderHelp(){
@@ -1172,7 +1460,7 @@ function finishScene(j){
     if(done){
       const avg=Math.round(a.scores.reduce((x,y)=>x+y,0)/a.scores.length);
       const pay=Math.round(j.pay*(.4+avg/100*.9)*payMul()), f=Math.round(j.fame*(.3+avg/100)*PARTNERS[a.partner].fameMul), sk=Math.max(1,Math.round(avg/20));
-      S.money+=pay; S.fame+=f; S.skill+=sk; if(avg>=80) S.contacts++; S.jobsDone=(S.jobsDone||0)+1; S.done[j.id]=true;
+      S.money+=pay; S.fame+=f; S.skill+=sk; if(avg>=80) S.contacts++; S.jobsDone=(S.jobsDone||0)+1; S.lastShoot=S.day; S.done[j.id]=true;
       S.active=null;
       say(`"${j.title}" abgedreht! Durchschnitt ${avg} Punkte. +${pay} $, Ruhm +${f}, Skill +${sk}.`);
     } else say(`Szene im Kasten (${score} Punkte). Weiter mit Szene ${a.idx+1}/${j.scenes.length}.`);
@@ -1194,7 +1482,7 @@ const CHAPTERS={
 };
 const chTitle = () => `Kapitel ${S.chap}: ${CHAPTERS[S.ck].name}`;
 const fmt = n => Number(n).toLocaleString("de-DE");
-const payMul = () => S.flags.share?.7:(S.flags.cut?.9:1);
+const payMul = () => (S.flags.share?.7:(S.flags.cut?.9:1))*(1+ib('pay'));
 function nextRate(){ return ""; }
 function logS(t){ S.storyLog.push(`Tag ${S.day}: ${t}`); if(S.storyLog.length>30) S.storyLog.shift(); }
 
@@ -1222,7 +1510,7 @@ function showIntro(){
     {label:"Ja, ich bin 18 oder älter", run:()=>{ S.age18=true; }},
     {label:"Nein", run:()=>{ storyQ.unshift({title:"Schade", text:"Dieses Spiel ist erst ab 18.", choices:[]}); storyQ.length=1; }}]});
   story({title:"Willkommen in Hollywood", text:"Wie heißt du?", input:true, choices:[{label:"Weiter", run:v=>{ S.name=(v||"").trim().slice(0,14)||"Neuling"; S.introDone=true; logS("Ankunft in Los Angeles"); }}]});
-  story({title:"Der Plan", text:()=>`Ein Flug, ein Koffer, ein Plan. Zu Hause haben alle über ${S.name} gelacht: In Hollywood will er ein Star der Erwachsenenfilm-Branche werden.\n\nDu kennst niemanden. Keine Kontakte, keine Agentur, nur 600 Dollar und den Mut, es zu versuchen.`});
+  story({title:"Der Plan", text:()=>`Ein Flug, ein Koffer, ein Plan. Zu Hause haben alle über ${S.name} gelacht: In Hollywood will er ein Star der Erwachsenenfilm-Branche werden.\n\nDu kennst niemanden. Keine Kontakte, keine Agentur, nur 450 Dollar und den Mut, es zu versuchen.`});
   story({title:"Der Anfang", text:"Die Branche ist hart, aber sie belohnt Profis. Fang klein an: Online-Aufträge in der CastingApp auf deinem Handy, dazu ein Nebenjob im Diner für die Miete (200 $ pro Woche).\n\nWenn du fleißig bist, wird irgendwann jemand aufmerksam."});
   story(chapterCard());
 }
@@ -1264,18 +1552,18 @@ function chapterStart(k){
 }
 const EVENTS=[
   {t:"Ein Paparazzo hat dich vor deiner Tür fotografiert. Follower +60, Ruhm +1.", f:()=>{ S.followers+=60; S.fame+=1; }},
-  {t:"Ein Brief vom Anwalt: eine alte Rechnung. -150 $.", f:()=>{ S.money-=150; }},
+  {t:"Ein Brief vom Anwalt: eine alte Rechnung. -150 $.", f:()=>{ S.money-=150; }, bad:true},
   {t:"Ein Fan schreibt dir einen langen Brief. Follower +25, Energie +5.", f:()=>{ S.followers+=25; S.energy=Math.min(100,S.energy+5); }},
   {t:"Du findest 80 $ in einer alten Jacke.", f:()=>{ S.money+=80; }},
   {t:"Eine Einladung zu einer Gala. Kontakte +1.", f:()=>{ S.contacts++; }},
-  {t:"Ein Gerücht über dich macht die Runde. Follower -40.", f:()=>{ S.followers=Math.max(0,S.followers-40); }},
+  {t:"Ein Gerücht über dich macht die Runde. Follower -40.", f:()=>{ S.followers=Math.max(0,S.followers-40); }, bad:true},
   {t:"Dante Vale schnappt dir eine Rolle weg. Ruhm -2.", f:()=>{ S.fame=Math.max(0,S.fame-2); }, if:()=>S.fame>=10},
   {t:"Dein Nachbar feiert bis spät. Du schläfst schlecht, Energie -15.", f:()=>{ S.energy=Math.max(20,S.energy-15); }},
   {t:"Ein Kamerateam dreht vor dem Haus und fragt nach einem Interview. Ruhm +2.", f:()=>{ S.fame+=2; }, if:()=>S.fame>=20},
 ];
 function nightEvents(){
   if(S.day<3 || !chance(.4)) return "";
-  const pool=EVENTS.filter(e=>!e.if||e.if()); const e=pool[Math.floor(Math.random()*pool.length)];
+  const pool=EVENTS.filter(e=>(!e.if||e.if()) && !(e.bad && relOK('helen'))); const e=pool[Math.floor(Math.random()*pool.length)];
   e.f(); logS(e.t); return "\n"+e.t;
 }
 function endingText(){
@@ -1303,10 +1591,11 @@ function renderStory(){
 
 $("restartBtn").onclick=()=>{
   if(!confirm("Wirklich neu starten? Dein ganzer Fortschritt geht verloren.")) return;
-  S=fresh(); try{ localStorage.removeItem("hollywood_save"); }catch(e){}
+  S=fresh(); try{ localStorage.removeItem(SK(SLOT)); }catch(e){}
   ["end","phone","play","drawer"].forEach(i=>$(i).classList.remove("show","open"));
   showScene("ankunft"); render(); save(); storyQ=[]; storyOpen=false; showIntro();
 };
+$("slotBtn").onclick=()=>{ $("drawer").classList.remove("open"); openSlots(); };
 $("menuBtn").onclick=()=>$("drawer").classList.toggle("open");
 $("eyeBtn").onclick=()=>$("game").classList.toggle("nohud");
 $("again").onclick = ()=>{ $("end").classList.remove("show"); S=fresh(); showScene("ankunft"); render(); save(); storyQ=[]; storyOpen=false; showIntro(); };
