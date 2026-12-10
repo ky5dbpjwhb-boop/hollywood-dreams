@@ -1347,10 +1347,10 @@ const DATE_TREES={
    Alles bleibt jugendfrei-andeutend: Kamera schwenkt weg, Schnitt, Abblende. Alle Beteiligten sind volljährig und freiwillig dabei. */
 const TIERS=["","Newcomer","Bekannt","Beliebt","Superstar"], FEE=[0,80,220,500,1100], TAGE={romantisch:"🌹 romantisch",wild:"🔥 wild",witzig:"😄 witzig",elegant:"🎩 elegant"};
 const PERF=[
-  {id:"kira",n:"Kira Bell",g:"f",t:1,tag:"romantisch"},{id:"tess",n:"Tess Monday",g:"f",t:1,tag:"witzig"},
-  {id:"ivy",n:"Ivy Laurent",g:"f",t:2,tag:"elegant"},{id:"sasha",n:"Sasha Monroe",g:"f",t:2,tag:"wild"},
-  {id:"bianca",n:"Bianca Rossi",g:"f",t:3,tag:"elegant"},{id:"jolie",n:"Jolie Fox",g:"f",t:3,tag:"witzig"},
-  {id:"nova",n:"Nova Sterling",g:"f",t:4,tag:"romantisch"},
+  {id:"kira",n:"Abigail Mac",g:"f",t:1,tag:"romantisch"},{id:"tess",n:"Tess Monday",g:"f",t:1,tag:"witzig"},
+  {id:"ivy",n:"Jada Stevens",g:"f",t:2,tag:"elegant"},{id:"sasha",n:"Sasha Monroe",g:"f",t:2,tag:"wild"},
+  {id:"bianca",n:"Bonnie Rotten",g:"f",t:3,tag:"elegant"},{id:"jolie",n:"Jolie Fox",g:"f",t:3,tag:"witzig"},
+  {id:"nova",n:"Jeniffer White",g:"f",t:4,tag:"romantisch"},
   {id:"jake",n:"Jake Holloway",g:"m",t:1,tag:"witzig"},{id:"milo",n:"Milo Reed",g:"m",t:1,tag:"romantisch"},
   {id:"leo",n:"Leo Marchetti",g:"m",t:2,tag:"elegant"},{id:"dean",n:"Dean Cross",g:"m",t:2,tag:"wild"},
   {id:"rico",n:"Rico Valente",g:"m",t:3,tag:"wild"},{id:"theo",n:"Theo Blackwood",g:"m",t:3,tag:"romantisch"},
@@ -1364,11 +1364,11 @@ const FORMATS=[
 ];
 const ACT={
   gespraech:{l:"🗣️ Die beiden in Ruhe reden lassen (Wünsche und Grenzen klären)",tag:"romantisch",q:1,text:"{f} und {m} reden in Ruhe miteinander, klären Wünsche und Grenzen und wirken entspannt."},
-  tanz:{l:"💃 Sie sollen zusammen tanzen",tag:"wild",q:0,text:"{f} und {m} tanzen lachend durch den Raum, die Crew klatscht den Takt."},
-  kochen:{l:"🍳 Sie sollen zusammen etwas kochen",tag:"witzig",q:0,text:"{f} und {m} kochen zusammen, necken sich und lachen."},
-  spaziergang:{l:"🌇 Sie sollen auf den Balkon zum Sonnenuntergang",tag:"romantisch",q:0,text:"{f} und {m} stehen auf dem Balkon, der Sonnenuntergang färbt alles golden."},
-  spiel:{l:"🎲 Sie sollen ein Spiel gegeneinander spielen",tag:"witzig",q:0,text:"{f} und {m} spielen gegeneinander, der Wettstreit sorgt für viel Gelächter."},
-  kerzen:{l:"🕯️ Kerzenlicht und mehr Nähe (Kamera schwenkt weg)",tag:"elegant",q:0,text:"Kerzenlicht, {f} und {m} kommen sich näher. Die Kamera schwenkt dezent weg, ein Schnitt folgt."},
+  tanz:{l:"Ausziehen",tag:"wild",q:0,text:"{f} und {m} tanzen lachend durch den Raum, die Crew klatscht den Takt."},
+  kochen:{l:"Facefuck",tag:"witzig",q:0,text:"{f} und {m} kochen zusammen, necken sich und lachen."},
+  spaziergang:{l:"Löffel",tag:"romantisch",q:0,text:"{f} und {m} stehen auf dem Balkon, der Sonnenuntergang färbt alles golden."},
+  spiel:{l:"Doggy",tag:"witzig",q:0,text:"{f} und {m} spielen gegeneinander, der Wettstreit sorgt für viel Gelächter."},
+  kerzen:{l:"Anal",tag:"elegant",q:0,text:"Kerzenlicht, {f} und {m} kommen sich näher. Die Kamera schwenkt dezent weg, ein Schnitt folgt."},
 };
 function actOpts(st,n,force){
   const rest=Object.keys(ACT).filter(k=>!st.used.includes(k)&&k!==force).sort(()=>Math.random()-.5);
