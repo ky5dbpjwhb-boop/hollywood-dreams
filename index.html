@@ -1343,7 +1343,7 @@ const DATE_TREES={
 
 /* ---------- Regie: Produktionen mit Entscheidungen ----------
    Du bist Regisseur. Du wählst Format, Besetzung (wer mit wem) und entscheidest Szene für Szene.
-   Clips: videos/produktion/<format>_<szene>.mp4  (s1, s2a, s2b, s3, s4a, s4b, s5, gut, schlecht)
+   Clips: videos/produktion/<format>_<szene>.mp4  (s1, gespraech, tanz, kochen, spaziergang, spiel, kerzen, s5, gut, schlecht)
    Alles bleibt jugendfrei-andeutend: Kamera schwenkt weg, Schnitt, Abblende. Alle Beteiligten sind volljährig und freiwillig dabei. */
 const TIERS=["","Newcomer","Bekannt","Beliebt","Superstar"], FEE=[0,80,220,500,1100], TAGE={romantisch:"🌹 romantisch",wild:"🔥 wild",witzig:"😄 witzig",elegant:"🎩 elegant"};
 const PERF=[
@@ -1362,18 +1362,28 @@ const FORMATS=[
   {id:"velvet",name:"„Velvet Hour“",sub:"Premium-Label, beliebte Stars",t:3,minXp:120,budget:900,rev:2400,xp:[24,8],fol:[300,50],studio:"Skyline Pictures",loc:"in einem Samt-Studio",col:"#2a1020,#8a3a5a"},
   {id:"golden",name:"„Golden Hour“",sub:"Prestige-Produktion mit Superstars",t:4,minXp:260,budget:2500,rev:6000,xp:[40,14],fol:[800,100],studio:"Golden Gate Media",loc:"in einer Villa am Meer",col:"#1a1a2a,#d19a3a"},
 ];
+const ACT={
+  gespraech:{l:"🗣️ Die beiden in Ruhe reden lassen (Wünsche und Grenzen klären)",tag:"romantisch",q:1,text:"{f} und {m} reden in Ruhe miteinander, klären Wünsche und Grenzen und wirken entspannt."},
+  tanz:{l:"💃 Sie sollen zusammen tanzen",tag:"wild",q:0,text:"{f} und {m} tanzen lachend durch den Raum, die Crew klatscht den Takt."},
+  kochen:{l:"🍳 Sie sollen zusammen etwas kochen",tag:"witzig",q:0,text:"{f} und {m} kochen zusammen, necken sich und lachen."},
+  spaziergang:{l:"🌇 Sie sollen auf den Balkon zum Sonnenuntergang",tag:"romantisch",q:0,text:"{f} und {m} stehen auf dem Balkon, der Sonnenuntergang färbt alles golden."},
+  spiel:{l:"🎲 Sie sollen ein Spiel gegeneinander spielen",tag:"witzig",q:0,text:"{f} und {m} spielen gegeneinander, der Wettstreit sorgt für viel Gelächter."},
+  kerzen:{l:"🕯️ Kerzenlicht und mehr Nähe (Kamera schwenkt weg)",tag:"elegant",q:0,text:"Kerzenlicht, {f} und {m} kommen sich näher. Die Kamera schwenkt dezent weg, ein Schnitt folgt."},
+};
+function actOpts(st,n,force){
+  const rest=Object.keys(ACT).filter(k=>!st.used.includes(k)&&k!==force).sort(()=>Math.random()-.5);
+  const ids=(force&&!st.used.includes(force)?[force]:[]).concat(rest).slice(0,n);
+  return ids.map(k=>[ACT[k].l,k,ACT[k].q,ACT[k].tag]);
+}
 function prodTree(F){
   const T={dir:"produktion",first:"s1",col:F.col,fmt:F};
-  T.s1=["Vorgespräch "+F.loc+": {f} und {m} sitzen dir gegenüber, die Crew baut das Licht auf. Wie beginnst du den Drehtag?",[["🗣️ Erst in Ruhe reden, Wünsche und Grenzen klären","s2a",1,"romantisch"],["🎬 Direkt mit einem lockeren Probedreh starten","s2b",0,"wild"]]];
-  T.s2a=["Ihr nehmt euch Zeit. {f} und {m} werden vertrauter, die Stimmung ist entspannt. Welchen Ton soll die Produktion bekommen?",[["🌹 Romantisch und zärtlich","s3",0,"romantisch"],["😄 Locker und witzig","s3",0,"witzig"],["🎩 Elegant und stilvoll","s3",0,"elegant"]]];
-  T.s2b=["Der Probedreh läuft. {f} und {m} improvisieren, die Crew grinst. Wohin führst du das Ganze?",[["🔥 Mehr Tempo und Spontaneität","s3",0,"wild"],["😄 Den Humor betonen","s3",0,"witzig"],["🎩 Ruhiger und eleganter führen","s3",0,"elegant"]]];
-  T.s3=["Die Kamera läuft, der Drehtag beginnt richtig. Wie fängst du die Szene ein?",[["💡 Warmes Licht, weiche Musik","s4a",0,"romantisch"],["🎥 Handkamera, ganz nah dran","s4b",0,"wild"],["📸 Ruhige, saubere Einstellungen","s4a",0,"elegant"]]];
-  T.s4a=["Das Bild wirkt harmonisch, {f} und {m} lachen miteinander. Die Kamera schwenkt dezent weg, wie es sich für diesen Film gehört. Was soll als Nächstes passieren?",[["🌙 Die Stimmung langsam steigern","s5",0,"romantisch"],["😄 Mit einem witzigen Moment auflockern","s5",0,"witzig"]]];
-  T.s4b=["Der Dreh nimmt Fahrt auf, die Crew arbeitet konzentriert. Die Szene bleibt andeutend, ein Schnitt folgt auf den nächsten. Wie gehst du weiter vor?",[["⚡ Das Tempo halten","s5",0,"wild"],["🎩 Kurz bremsen und neu ordnen","s5",1,"elegant"]]];
+  T.act=ACT;
+  T.s1=st=>["Vorgespräch "+F.loc+": {f} und {m} sitzen dir gegenüber, die Crew baut das Licht auf. Du bist der Regisseur: Was sollen die beiden als Erstes tun?",actOpts(st,3,"gespraech")];
+  Object.keys(ACT).forEach(k=>{ T[k]=st=>[ACT[k].text+(st.used.length>=4?" Wie soll die Szene enden?":" Was sollen die beiden als Nächstes tun?"), st.used.length>=4?[["⚡ Das Tempo anziehen","s5",0,"wild"],["🌙 Ruhig ausklingen lassen","s5",0,"romantisch"],["😄 Mit Humor abschließen","s5",0,"witzig"]]:actOpts(st,3)]; });
   T.s5=["Ein Zwischenfall: Ein Scheinwerfer fällt aus, und {m} wirkt erschöpft. Alle schauen zu dir. Was tust du?",[["☕ Pause einlegen und fragen, wie es allen geht","end",2],["🔄 Szene umplanen und neu ausleuchten","end",1],["⏩ Weiterdrehen, die Zeit drängt","end",-1]]];
   T.gut="Der Schnitt sitzt. {f} und {m} verabschieden sich lachend, die Crew applaudiert. Abblende. Das Label ist begeistert.";
   T.schlecht="Die Szenen wirken zusammengewürfelt, im Schnitt fehlt die Spannung. {f} und {m} gehen schweigend vom Set. Das Label ist nicht überzeugt.";
-  T.prob=st=>clamp(.28+st.score*.07+(st.ctx.fam||0)*.04+((st.ctx.lv&&st.ctx.lv.pm)||0)+ib("chance")*.5+S.skill*.004,.12,.92);
+  T.prob=st=>clamp(.24+(st.score+(new Set(st.used.map(i=>ACT[i].tag)).size>=3?1:0))*.055+(st.ctx.fam||0)*.04+((st.ctx.lv&&st.ctx.lv.pm)||0)+ib("chance")*.5+S.skill*.004,.12,.92);
   const done=hit=>c=>{ const mul=1+.2*(c.f.t+c.m.t-2), rev=Math.round(F.rev*mul*(hit?1.5:.5)*((c.lv&&c.lv.rm)||1)*(1+ib("pay"))), xp=hit?F.xp[0]:F.xp[1], fol=hit?F.fol[0]:F.fol[1];
     S.money+=rev; S.xp+=xp; S.followers+=fol; S.cast=S.cast||{}; S.cast[c.f.id]=(S.cast[c.f.id]||0)+1; S.cast[c.m.id]=(S.cast[c.m.id]||0)+1; S.prods=(S.prods||0)+1; S.prodRev=(S.prodRev||0)+rev; S.prodCost=(S.prodCost||0)+c.cost; S.contract=S.contract||{}; [c.f.id,c.m.id].forEach(i=>{ if(S.contract[i]>0 && --S.contract[i]<=0) delete S.contract[i]; });
     return (hit?"Ein Hit! ":"Ein Flop. ")+`Einnahmen ${rev} $ (Kosten ${c.cost} $) · Ruf +${xp}`+(fol?` · Follower +${fol}`:"")+"."; };
@@ -1422,7 +1432,7 @@ function renderStars(){
 }
 let dtState=null;
 function playTree(id,name,ctx,T0){
-  const T=T0||DATE_TREES[id]; dtState={id,T,name,score:0,ctx:ctx||{},tm:null,k:T.first||"start"};
+  const T=T0||DATE_TREES[id]; dtState={id,T,name,score:0,ctx:ctx||{},tm:null,used:[],k:T.first||"start"};
   $("dateView").style.background="linear-gradient(160deg,"+dtState.T.col+")"; $("dateView").classList.add("show");
   dtNode(dtState.k);
 }
@@ -1438,10 +1448,10 @@ function dtNode(k){
     $("dateSkip").style.display=""; $("dateSkip").textContent="⏩ Weiter"; $("dateSkip").onclick=()=>{ $("dateSkip").style.display="none"; $("dateDone").style.display=""; };
     return;
   }
-  const N=T[k]; $("dateTxt").style.whiteSpace="pre-line"; $("dateTxt").textContent=fix(N[0]);
+  let N=T[k]; if(typeof N==="function") N=N(st); $("dateTxt").style.whiteSpace="pre-line"; $("dateTxt").textContent=fix(N[0]);
   const show=()=>{ if(dtState!==st||st.k!==k) return; clearTimeout(st.tm); $("dateView").classList.add("dim"); $("dateSkip").style.display="none"; box.innerHTML="";
     [...N[1]].sort(()=>Math.random()-.5).forEach(([l,to,sc,tag])=>{ const b=document.createElement("button"); b.className="pick"; b.textContent=fix(l);
-      b.onclick=()=>{ st.score+=sc; if(tag&&st.ctx.tags) st.ctx.tags.forEach(x=>{ if(x===tag) st.score+=1; }); if(to==="end"){ const p=T.prob?T.prob(st):clamp(.5+(st.score-1)*.12+S.fame/500+(tal("charme")||0)*.03,.2,.9); dtNode(chance(p)?"gut":"schlecht"); } else dtNode(to); }; box.appendChild(b); }); };
+      b.onclick=()=>{ st.score+=sc; if(T.act&&T.act[to]) st.used.push(to); if(tag&&st.ctx.tags) st.ctx.tags.forEach(x=>{ if(x===tag) st.score+=1; }); if(to==="end"){ const p=T.prob?T.prob(st):clamp(.5+(st.score-1)*.12+S.fame/500+(tal("charme")||0)*.03,.2,.9); dtNode(chance(p)?"gut":"schlecht"); } else dtNode(to); }; box.appendChild(b); }); };
   $("dateSkip").style.display=""; $("dateSkip").textContent="➡️ Weiter: Entscheidung treffen"; $("dateSkip").onclick=show;
 }
 
