@@ -284,6 +284,7 @@ const home = () => HOMES[S.home||0];
 function ensureS(){
   if(!S.cast) S.cast={};
   if(S.phase==null){ S.phase="adult"; S.career="film"; }
+  if(S.phase==="school"){ S.phase="adult"; S.career="regie"; S.ck="k1"; S.xp=0; S.home=0; S.chap=1; S.money+=500; }
   ['grade','pop','absent','drunk','xp','heat','hw','attended','bribes','grounded'].forEach(k=>{ if(S[k]==null) S[k]=(k==='grade'?60:0); }); if(!S.exams) S.exams={};
   if(!S.rel) S.rel={marla:50,sunny:50,rex:50,dante:50}; if(S.stress==null) S.stress=0; if(!S.talents) S.talents={}; if(S.spSpent==null) S.spSpent=0;
   if(!S.stocks) S.stocks={p:[100,60,200],own:[0,0,0],cost:[0,0,0]}; if(S.loan==null) S.loan=0; if(!S.stat) S.stat={shoots:0,earned:0,best:0}; if(S.evDay==null) S.evDay=0;
@@ -295,12 +296,12 @@ const MAXL=5;
 const homeMul = () => home().mul;
 const RENT = 0;
 
-let S, sceneKey = "elternhaus", busy = false;
+let S, sceneKey = "apartment", busy = false;
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const chance = p => Math.random() < p;
 
-function fresh(){ return { day:1, phase:"school", career:null, grade:60, pop:10, absent:0, drunk:0, clique:null, xp:0, heat:0, exams:{}, hw:0, attended:0, bribes:0, grounded:0, money:450, energy:100, fame:0, skill:5, role:null, active:null, apps:{}, contacts:0, items:{}, netDay:{}, name:"", storyV:3, home:0, followers:0, ach:{}, rel:{marla:50,sunny:50,rex:50,dante:50}, stress:0, talents:{}, spSpent:0, stocks:{p:[100,60,200],own:[0,0,0],cost:[0,0,0]}, loan:0, tasks:null, stat:{shoots:0,earned:0,best:0}, evDay:0, chap:1, ck:"s1", path:null, sucht:0, crewJobs:0, absturzStart:0, debt:0, payIdx:0, flags:{}, done:{}, jobsDone:0, storyLog:[], introDone:false, fail:false, phone:{msgs:[], offers:[], unread:0}, log:"Dein Zimmer im Elternhaus, 450 Dollar auf dem Konto und ein Plan: Das letzte Halbjahr an der Lincoln High schaffen und dann richtig durchstarten." }; }
+function fresh(){ return { day:1, phase:"adult", career:"regie", grade:60, pop:10, absent:0, drunk:0, clique:null, xp:0, heat:0, exams:{}, hw:0, attended:0, bribes:0, grounded:0, money:950, energy:100, fame:0, skill:5, role:null, active:null, apps:{}, contacts:0, items:{}, netDay:{}, name:"", storyV:3, home:0, followers:0, ach:{}, rel:{marla:50,sunny:50,rex:50,dante:50}, stress:0, talents:{}, spSpent:0, stocks:{p:[100,60,200],own:[0,0,0],cost:[0,0,0]}, loan:0, tasks:null, stat:{shoots:0,earned:0,best:0}, evDay:0, chap:1, ck:"k1", path:null, sucht:0, crewJobs:0, absturzStart:0, debt:0, payIdx:0, flags:{}, done:{}, jobsDone:0, storyLog:[], introDone:false, fail:false, phone:{msgs:[], offers:[], unread:0}, log:"Dein kleines Apartment in Los Angeles, 950 Dollar auf dem Konto und ein Plan: Du willst der beste Regisseur der Branche werden." }; }
 let SLOT=1; try{ SLOT=+(localStorage.getItem("hollywood_slot")||1)||1; }catch(e){}
 const SK = n => n===1 ? "hollywood_save" : "hollywood_save_"+n;
 function save(){ try{ localStorage.setItem(SK(SLOT), JSON.stringify({S, sceneKey})); }catch(e){} }
@@ -310,7 +311,7 @@ function openSlots(){
   story({title:"💾 Speicherplätze", text:"Wähle einen Platz. Dein aktuelles Spiel wird vorher gespeichert. Ein leerer Platz startet ein neues Spiel.",
     choices:[1,2,3].map(n=>({label:`${n===SLOT?"▶ ":""}Platz ${n}: ${slotInfo(n)}`, run:()=>{ if(n===SLOT) return; SLOT=n; try{ localStorage.setItem("hollywood_slot",String(n)); }catch(e){}
       ["end","phone","play","drawer"].forEach(i=>$(i).classList.remove("show","open"));
-      if(!load()){ S=fresh(); sceneKey="elternhaus"; showScene("elternhaus"); render(); save(); showIntro(); } else { showScene(sceneKey); render(); } }})).concat([{label:"Schließen"}])});
+      if(!load()){ S=fresh(); sceneKey="apartment"; showScene("apartment"); render(); save(); showIntro(); } else { showScene(sceneKey); render(); } }})).concat([{label:"Schließen"}])});
 }
 function load(){ try{ const d = JSON.parse(localStorage.getItem(SK(SLOT))); if(d && d.S && d.S.storyV===3){ S=d.S; if(!S.phone) S.phone={msgs:[],offers:[],unread:0}; if(S.home==null) S.home=0; if(S.followers==null) S.followers=0; if(!S.ach) S.ach={}; ensureS(); if(S.role===true||S.role===false) S.role=null; if(!S.apps) S.apps={}; if(!S.active) S.active=null;
     if(S.chap===undefined){ /* alter Spielstand ohne Story */
@@ -321,7 +322,7 @@ function load(){ try{ const d = JSON.parse(localStorage.getItem(SK(SLOT))); if(d
     if(S.ck===undefined){ /* Spielstand aus der Story-Version davor */
       S.ck=["ankunft","kleine","kreis","durchbruch","premiere"][Math.min(4,(S.chap||1)-1)]; S.sucht=0; S.crewJobs=0; S.absturzStart=0; S.path=S.chap>=3?"clean":null;
       if(S.flags.rival==="friend") S.flags.rival="crew";
-    } sceneKey=d.sceneKey||"ankunft"; if(S.phase==="school"){ if(sceneKey==="apartment") sceneKey="elternhaus"; if(sceneKey==="schule") sceneKey="highschool"; } return true; } }catch(e){} return false; }
+    } sceneKey=d.sceneKey||"ankunft"; if(sceneKey==="elternhaus"||sceneKey==="highschool") sceneKey="apartment"; return true; } }catch(e){} return false; }
 
 /* ---------- Video-Hintergrund: ein Video je Ort ---------- */
 /* Der aktuelle Ort lädt zuerst, die anderen werden nacheinander im Hintergrund nachgeladen. */
@@ -1900,11 +1901,11 @@ function nextStory(){
 }
 function chapterCard(intro){ return {title:chTitle(), text:(intro?intro+"\n\n":"")+"🎯 Ziel: "+CHAPTERS[S.ck].goal()}; }
 function showIntro(){
-  story({title:"Hinweis ab 18", text:"Dieses Spiel erzählt ein Leben mit Schule, Partys, Alkohol, Drogen und Erwachsenwerden und später eine Karriere als Regisseur in der Erwachsenenfilm-Branche, mit Humor und Drama und ohne explizite Darstellungen. Alle Figuren sind volljährig.\n\nBist du 18 oder älter?", choices:[
+  story({title:"Hinweis ab 18", text:"Dieses Spiel erzählt den Aufstieg eines Regisseurs in der Erwachsenenfilm-Branche, mit Humor, Drama und Business, aber ohne explizite Darstellungen. Alle Figuren sind volljährig und arbeiten freiwillig.\n\nBist du 18 oder älter?", choices:[
     {label:"Ja, ich bin 18 oder älter", run:()=>{ S.age18=true; }},
     {label:"Nein", run:()=>{ storyQ.unshift({title:"Schade", text:"Dieses Spiel ist erst ab 18.", choices:[]}); storyQ.length=1; }}]});
-  story({title:"Lincoln High", text:"Wie heißt du?", input:true, choices:[{label:"Weiter", run:v=>{ S.name=(v||"").trim().slice(0,14)||"Neuling"; S.introDone=true; logS("Letztes Halbjahr an der Lincoln High"); }}]});
-  story({title:"Der Plan", text:()=>`Letztes Halbjahr an der Lincoln High in Los Angeles. ${S.name}, du bist 18, und dein Abschluss entscheidet alles: Ohne ihn keine eigene Wohnung, kein Job, kein Erwachsenenleben.\n\nMo bis Fr ist Schule, am Wochenende sind Partys. Pass auf deine Noten auf (über 50 %), schwänze nicht zu oft, und such dir deine Clique.`, choices:[{label:"Los geht's"}]});
+  story({title:"Willkommen in Los Angeles", text:"Wie heißt du?", input:true, choices:[{label:"Weiter", run:v=>{ S.name=(v||"").trim().slice(0,14)||"Neuling"; S.introDone=true; logS("Neu in L.A., Produktionsassistent"); }}]});
+  story({title:"Der Plan", text:()=>`${S.name}, du bist neu in Los Angeles, hast ein kleines Apartment (200 $ Miete pro Woche) und 950 $ auf dem Konto.\n\n${CAREERS.regie.intro}`, choices:[{label:"Los geht's"}]});
   story(chapterCard());
 }
 function nextKey(k){ return {s1:"s2", s2:"s3", s3:"s4", s4:"s5", k1:"k2", k2:"k3", k3:"top", ankunft:"party", party:"kleine", kleine:"rivalin", rivalin:"angebot", angebot:"aufstieg", aufstieg:"weltruhm", weltruhm:"gala"}[k]; }
@@ -1993,12 +1994,12 @@ function doRestart(){
   if(!confirm("Wirklich neu starten? Dein ganzer Fortschritt geht verloren.")) return;
   S=fresh(); try{ localStorage.removeItem(SK(SLOT)); }catch(e){}
   ["end","phone","play","drawer"].forEach(i=>$(i).classList.remove("show","open"));
-  showScene("elternhaus"); render(); save(); storyQ=[]; storyOpen=false; showIntro();
+  showScene("apartment"); render(); save(); storyQ=[]; storyOpen=false; showIntro();
 }
 $("sysBtn").onclick=()=>{ $("drawer").classList.remove("open"); save(); story({title:"💾 Spiel", text:"Dein Spiel wird automatisch gespeichert.", choices:[{label:"💾 Speicherplätze", run:()=>setTimeout(openSlots,0)},{label:"🔄 Neustart (alles löschen)", run:()=>setTimeout(doRestart,0)},{label:"Schließen"}]}); };
 $("menuBtn").onclick=()=>$("drawer").classList.toggle("open");
 $("eyeBtn").onclick=()=>$("game").classList.toggle("nohud");
-$("again").onclick = ()=>{ $("end").classList.remove("show"); S=fresh(); showScene("elternhaus"); render(); save(); storyQ=[]; storyOpen=false; showIntro(); };
+$("again").onclick = ()=>{ $("end").classList.remove("show"); S=fresh(); showScene("apartment"); render(); save(); storyQ=[]; storyOpen=false; showIntro(); };
 
 if(!load()) S = fresh();
 ["gesturestart","gesturechange","dblclick","contextmenu"].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
