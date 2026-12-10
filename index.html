@@ -51,7 +51,10 @@
   .pt { float:right; width:54px; height:70px; object-fit:cover; border-radius:10px; margin-left:8px; }
   .bar { height:7px; background:#2a2a3a; border-radius:4px; overflow:hidden; }
   .bar i { display:block; height:100%; background:var(--gold); }
-  .cat { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--gold); margin:8px 2px 4px; }
+  .folder { grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; text-align:left; padding:12px 14px; font-weight:600; }
+  .folder small { display:inline; color:var(--mut); font-weight:400; }
+  .folder.open { border-color:var(--gold); }
+  .fbody { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:2px 0 6px; }
   .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .pick { display:block; width:100%; text-align:left; margin-bottom:6px; }
   #arena { position:relative; height:230px; background:#1b1b28; border-radius:14px; overflow:hidden; touch-action:none; }
@@ -456,6 +459,7 @@ function checkEnd(){
 function end(t,x){ $("endT").textContent=t; $("endX").textContent=x; $("end").classList.add("show"); try{ localStorage.removeItem("hollywood_save"); }catch(e){} }
 
 /* ---------- Anzeige ---------- */
+let openCat=null;
 function render(){
   $("stats").innerHTML = [["Tag",S.day+"/"+MAX_DAYS],["Geld","$"+S.money],["Energie",S.energy],["Ruhm",S.fame+"/100"],...(S.debt>0?[["Schuld","$"+S.debt]]:[]),...(S.sucht>0?[["Sucht",S.sucht+"%"]]:[]),...((S.stress||0)>0?[["Stress",S.stress+"%"]]:[])]
     .map(([a,b])=>`<div class="st">${a}<b>${b}</b></div>`).join("");
@@ -472,13 +476,19 @@ function render(){
   const catOf=a=>a.go?"go":/Casting|drehen|Auftrag|Schicht|Produktion/i.test(a.label)?"work":/lernen|kurs|Monolog|Training|Probe|Unterricht/i.test(a.label)?"train":/Network|Feiern|Drinks|Hausparty|Dealer|Date/i.test(a.label)?"social":/Schlafen|entspann|Strand|Hilfe|verlassen/i.test(a.label)?"rest":"other";
   const acts=actions(); const groups={}; acts.forEach(a=>{ (groups[catOf(a)]=groups[catOf(a)]||[]).push(a); });
   CATS_UI.forEach(([k,t])=>{ if(!groups[k]) return;
-    const h=document.createElement("div"); h.className="cat"; h.textContent=t; b.appendChild(h);
+    const isOpen=(openCat===k);
+    const h=document.createElement("button"); h.className="folder"+(isOpen?" open":"");
+    h.innerHTML=`<span>${isOpen?"📂":"📁"} ${t}</span><small>${groups[k].length} ${isOpen?"▲":"▼"}</small>`;
+    h.onclick=()=>{ openCat=isOpen?null:k; render(); };
+    b.appendChild(h);
+    if(!isOpen) return;
+    const body=document.createElement("div"); body.className="fbody"; b.appendChild(body);
     groups[k].forEach(a=>{
       const el = document.createElement("button");
       if(a.go) el.className="go";
       el.innerHTML = a.label + (a.sub?`<small>${a.sub}</small>`:"");
-      el.onclick = ()=>{ $("drawer").classList.remove("open"); a.run(); render(); save(); checkEnd(); };
-      b.appendChild(el);
+      el.onclick = ()=>{ $("drawer").classList.remove("open"); openCat=null; a.run(); render(); save(); checkEnd(); };
+      body.appendChild(el);
     });
   });
 }
