@@ -24,12 +24,24 @@
   #eyeBtn { position:absolute; right:14px; top:122px; z-index:3; width:44px; height:44px; border-radius:50%; font-size:20px; padding:0; }
   #game.nohud #ui, #game.nohud #phoneBtn { opacity:0; pointer-events:none; }
   #game.nohud #eyeBtn { opacity:.35; }
+  #sysBtn { position:absolute; right:14px; top:174px; z-index:3; width:44px; height:44px; border-radius:50%; font-size:18px; padding:0; opacity:.75; }
+  #game.nohud #sysBtn { opacity:0; pointer-events:none; }
+  #places { display:flex; gap:6px; overflow-x:auto; padding:2px 0 8px; -webkit-overflow-scrolling:touch; }
+  #places span { flex:none; align-self:center; font-size:11px; color:var(--mut); }
+  #places button { flex:none; padding:6px 12px; border-radius:16px; font-size:12px; white-space:nowrap; }
+  #tabs { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:6px; margin-bottom:8px; }
+  #tabs button { padding:8px 2px; font-size:11px; line-height:1.2; border-radius:10px; }
+  #tabs button b { display:block; font-size:18px; font-weight:400; }
+  #tabs button.on { border-color:var(--gold); color:var(--gold); background:rgba(224,176,80,.12); }
+  #btns { max-height:38vh; overflow-y:auto; }
+  #btns button { text-align:left; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; }
+  #btns button small { margin:0; text-align:right; }
   #bottom { display:flex; flex-direction:column; gap:8px; }
   #ui { pointer-events:none; } #ui > * > *, #ui button { pointer-events:auto; }
   #log { background:rgba(10,10,16,.78); border-radius:12px; padding:8px 12px; font-size:13px; line-height:1.35; transition:opacity .8s; }
   #log.fade { opacity:0; pointer-events:none; }
   #title { font-size:10px; color:var(--gold); text-transform:uppercase; letter-spacing:.1em; margin-bottom:2px; }
-  #btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #btns { display:flex; flex-direction:column; gap:6px; }
   button { font:inherit; font-size:14px; color:var(--text); background:var(--card); border:1px solid rgba(255,255,255,.18); border-radius:12px; padding:12px 8px; cursor:pointer; }
   button:active { transform:scale(.97); }
   button.go { border-color:var(--gold); color:var(--gold); }
@@ -73,6 +85,12 @@
   #dateView { position:absolute; inset:0; z-index:9; display:none; flex-direction:column; justify-content:flex-end; background:#000; }
   #dateView.show { display:flex; }
   #dateView video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  #dateView video { transition:filter .7s; }
+  #dateView.dim video { filter:brightness(.38) saturate(.6); }
+  #dateChoices button { background:rgba(255,255,255,.93); color:#14141c; font-weight:600; border:none; }
+  #dateChoices button:active { background:#ffe9a8; }
+  #dateChoices { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  #dateChoices button { text-align:left; width:100%; }
   #dateBox { position:relative; padding:14px 14px max(16px,env(safe-area-inset-bottom)); background:linear-gradient(transparent,rgba(0,0,0,.8)); font-size:14px; line-height:1.4; }
   #phHome { display:grid; grid-template-columns:repeat(4,1fr); gap:18px 4px; padding:16px 12px; align-content:start; }
   .app { background:none; border:none; padding:0; display:flex; flex-direction:column; align-items:center; gap:5px; font-size:11px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.6); }
@@ -154,10 +172,11 @@
     <div id="bottom">
       <div id="log"><div id="title"></div><div id="text"></div></div>
       <button id="menuBtn">☰ Aktionen</button>
-      <div id="drawer"><div id="goal"></div><div id="rank"></div><div id="btns"></div><button id="slotBtn">💾 Speicherplätze</button><button id="restartBtn">🔄 Neustart</button></div>
+      <div id="drawer"><div id="goal"></div><div id="rank"></div><div id="places"></div><div id="tabs"></div><div id="btns"></div></div>
     </div>
   </div>
   <button id="eyeBtn">👁</button>
+  <button id="sysBtn">💾</button>
   <button id="phoneBtn">📱<span id="badge"></span></button>
   <div id="phone">
     <div id="device">
@@ -171,6 +190,7 @@
       <div id="phCal"></div>
       <div id="phGram"></div>
       <div id="phSpark" class="pv"></div>
+      <div id="phStars" class="pv"></div>
       <div id="phComp" class="pv"></div>
       <div id="phProbe" class="pv"></div>
       <div id="phEats" class="pv"></div>
@@ -184,7 +204,7 @@
     </div>
   </div>
   <div id="mg"><div id="mgBox"><h3 id="mgT"></h3><div id="mgA"></div><p id="mgInfo" style="margin:0;font-size:12px;color:var(--mut)"></p><button id="mgX">Abbrechen</button></div></div>
-  <div id="dateView"><video id="dateVid" muted loop playsinline></video><div id="dateBox"><div id="dateTxt"></div><button id="dateDone" class="go" style="margin-top:10px;width:100%">Fertig</button></div></div>
+  <div id="dateView"><video id="dateVid" muted loop playsinline></video><div id="dateBox"><div id="dateTxt"></div><div id="dateChoices"></div><button id="dateSkip" class="pick" style="display:none;margin-top:8px;text-align:center;opacity:.8">⏩ Jetzt entscheiden</button><button id="dateDone" class="go" style="margin-top:10px;width:100%">Fertig</button></div></div>
   <div id="play">
     <div id="pfall"></div><div id="clips"></div>
     <div class="pbox"><b id="pTitle"></b></div>
@@ -262,6 +282,7 @@ const HOMES=[
 ];
 const home = () => HOMES[S.home||0];
 function ensureS(){
+  if(!S.cast) S.cast={};
   if(S.phase==null){ S.phase="adult"; S.career="film"; }
   ['grade','pop','absent','drunk','xp','heat','hw','attended','bribes','grounded'].forEach(k=>{ if(S[k]==null) S[k]=(k==='grade'?60:0); }); if(!S.exams) S.exams={};
   if(!S.rel) S.rel={marla:50,sunny:50,rex:50,dante:50}; if(S.stress==null) S.stress=0; if(!S.talents) S.talents={}; if(S.spSpent==null) S.spSpent=0;
@@ -279,7 +300,7 @@ const $ = id => document.getElementById(id);
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const chance = p => Math.random() < p;
 
-function fresh(){ return { day:1, phase:"school", career:null, grade:60, pop:10, absent:0, drunk:0, clique:null, xp:0, heat:0, exams:{}, hw:0, attended:0, bribes:0, grounded:0, money:450, energy:100, fame:0, skill:5, role:null, active:null, apps:{}, contacts:0, items:{}, netDay:{}, name:"", storyV:3, home:0, followers:0, ach:{}, rel:{marla:50,sunny:50,rex:50,dante:50}, stress:0, talents:{}, spSpent:0, stocks:{p:[100,60,200],own:[0,0,0],cost:[0,0,0]}, loan:0, tasks:null, stat:{shoots:0,earned:0,best:0}, evDay:0, chap:1, ck:"s1", path:null, sucht:0, crewJobs:0, absturzStart:0, debt:0, payIdx:0, flags:{}, done:{}, jobsDone:0, storyLog:[], introDone:false, fail:false, phone:{msgs:[], offers:[], unread:0}, log:"Du landest in Los Angeles. Ein Koffer, 450 Dollar und ein Plan: Du willst in der Branche ganz nach oben." }; }
+function fresh(){ return { day:1, phase:"school", career:null, grade:60, pop:10, absent:0, drunk:0, clique:null, xp:0, heat:0, exams:{}, hw:0, attended:0, bribes:0, grounded:0, money:450, energy:100, fame:0, skill:5, role:null, active:null, apps:{}, contacts:0, items:{}, netDay:{}, name:"", storyV:3, home:0, followers:0, ach:{}, rel:{marla:50,sunny:50,rex:50,dante:50}, stress:0, talents:{}, spSpent:0, stocks:{p:[100,60,200],own:[0,0,0],cost:[0,0,0]}, loan:0, tasks:null, stat:{shoots:0,earned:0,best:0}, evDay:0, chap:1, ck:"s1", path:null, sucht:0, crewJobs:0, absturzStart:0, debt:0, payIdx:0, flags:{}, done:{}, jobsDone:0, storyLog:[], introDone:false, fail:false, phone:{msgs:[], offers:[], unread:0}, log:"Dein Zimmer im Elternhaus, 450 Dollar auf dem Konto und ein Plan: Das letzte Halbjahr an der Lincoln High schaffen und dann richtig durchstarten." }; }
 let SLOT=1; try{ SLOT=+(localStorage.getItem("hollywood_slot")||1)||1; }catch(e){}
 const SK = n => n===1 ? "hollywood_save" : "hollywood_save_"+n;
 function save(){ try{ localStorage.setItem(SK(SLOT), JSON.stringify({S, sceneKey})); }catch(e){} }
@@ -359,6 +380,9 @@ const wdName = () => WDN[(S.day-1)%7];
 const inSchool = () => S.phase==="school";
 const isFilm = () => S.phase!=="school" && (!S.career||S.career==="film");
 const CAREERS={
+  regie: {name:"Regisseur", loc:"dreh", top:520, ranks:[["Produktionsassistent",0],["Kamera-Assistent",35],["Nachwuchs-Regisseur",90],["Label-Regisseur",170],["Star-Regisseur",280],["Branchen-Größe",400],["Der beste Regisseur",520]],
+    intro:"Du heuerst als Produktionsassistent bei einem kleinen Label für Erwachsenenfilme an. Alle Beteiligten sind volljährig und freiwillig dabei, und du lernst schnell: Ein guter Regisseur hört zuerst zu. Im Studio planst du deine Produktionen: Du entscheidest, wer mit wem dreht und wie die Szenen entstehen.",
+    end:["Der beste Regisseur der Branche 🎬","Dein Name steht über den größten Produktionen. Stars und Newcomer wollen mit dir arbeiten, und du hast sie alle zum Leuchten gebracht. Aus dem Schüler von der Lincoln High ist die Nummer eins geworden."]},
   influ: {name:"Influencer & Musik", loc:"tonstudio", top:400, ranks:[["Hobby-Creator",0],["Mikro-Influencer",40],["Newcomer-Künstler",110],["Chart-Aufsteiger",220],["Pop-Star",400]],
     intro:"Du ziehst in ein kleines Apartment und baust dein Profil auf. Im Tonstudio nimmst du Songs auf, auf Gram wächst deine Reichweite.", end:["Pop-Superstar 🎤","Deine Songs laufen weltweit, die Hallen sind ausverkauft. Aus dem Schüler mit dem Handy ist ein Star geworden."]},
   gastro:{name:"Gastro & Business", loc:"restaurant", top:450, ranks:[["Tellerwäscher",0],["Kellner",40],["Barkeeper",110],["Souschef",200],["Küchenchef",320],["Restaurant-Besitzer",450]],
@@ -465,13 +489,8 @@ function sleepSchool(){
 }
 function graduation(msg){
   if(S.grade<50) return end("Kein Abschluss", `Mit Noten von ${S.grade} % bestehst du das Halbjahr nicht. Ohne Abschluss kein Erwachsenenleben. Versuch es noch einmal und lerne mehr.`);
-  story({title:"Abschlussfeier", text:`Du hast es geschafft: Abschluss mit ${S.grade} %, Beliebtheit ${S.pop}. Deine Eltern sind stolz. „Du bist jetzt erwachsen“, sagt dein Vater. „Eigene Wohnung, eigener Job. Was willst du werden?“`, choices:[
-    {label:"🎬 Film & Hollywood", run:()=>startAdult("film")},
-    {label:"🎤 Influencer & Musik", run:()=>startAdult("influ")},
-    {label:"🍽️ Gastro & Business", run:()=>startAdult("gastro")},
-    {label:"🏈 Sport", run:()=>startAdult("sport")},
-    {label:"🚔 Polizei", run:()=>startAdult("cop")},
-    {label:"🕶️ Unterwelt", run:()=>startAdult("crime")}]});
+  story({title:"Abschlussfeier", text:`Du hast es geschafft: Abschluss mit ${S.grade} %, Beliebtheit ${S.pop}. Deine Eltern sind stolz. „Du bist jetzt erwachsen“, sagt dein Vater. „Eigene Wohnung, eigener Job. Was hast du vor?“ Du hast einen Plan: Du willst Regisseur werden, in der Erwachsenenfilm-Branche, und dort der Beste sein.`, choices:[
+    {label:"🎬 Mein Weg: Regisseur werden", run:()=>startAdult("regie")}]});
 }
 function startAdult(c){
   S.phase="adult"; S.career=c; S.money+=500; S.fame=c==="film"?Math.floor(S.pop/10):0; S.followers+=S.pop*10; S.home=0; S.xp=0; S.heat=0; S.grounded=0; S.energy=100; S.stress=0; S.chap=1;
@@ -490,6 +509,11 @@ function careerActions(){
   const c=CAREERS[S.career], lim=(k,n)=>{ const d=S.netDay["c_"+k+"d"]===S.day?(S.netDay["c_"+k]||0):0; if(d>=n){ say("Das hast du heute schon genug gemacht."); return false; } S.netDay["c_"+k+"d"]=S.day; S.netDay["c_"+k]=d+1; return true; };
   const gain=(xp,txt)=>{ S.xp+=xp; say(`${txt} Punkte +${xp}.`); };
   if(sceneKey===c.loc){
+    if(S.career==="regie"){
+      A.push({label:"🎬 Neue Produktion", sub:"Format, Besetzung, Entscheidungen", run:newProduction});
+      A.push({label:"Konzept entwickeln", sub:"-20 Energie, Skill +1, Ruf +2, 2x pro Tag", run:()=>{ if(!need(20)||!lim("konz",2))return; S.energy-=20; S.skill+=1; gain(2,"Du feilst an Ideen und Drehplänen."); }});
+      A.push({label:"⭐ Star-Datenbank", sub:"Profile, Verträge, Budget", run:()=>{ openPhone(); setView("stars"); }});
+    }
     if(S.career==="influ"){
       A.push({label:"Content drehen", sub:"-15 Energie, 2x pro Tag", run:()=>{ if(!need(15)||!lim("cont",2))return; S.energy-=15; const f=60+rankIdx()*40; S.followers+=f; S.money+=careerPay(20); gain(4,`Dein Video läuft gut (Follower +${f}).`); }});
       A.push({label:"Song aufnehmen", sub:"-25 Energie, -40 $", run:()=>{ if(!need(25)||!lim("song",2)||!pay(40))return; S.energy-=25; if(chance(.25)){ S.followers+=300; gain(15,"Dein Song geht viral (Follower +300)."); } else gain(8,"Ein solider Track."); }});
@@ -535,7 +559,7 @@ function careerNight(){
     {label:"Ablehnen und melden", run:()=>{ S.xp+=8; S.log="Du meldest den Vorfall. Punkte +8."; }}]}); }
   return m;
 }
-const careerChapterGoal = i => { const r=CAREERS[S.career].ranks; return `Erreiche den Rang „${r[i][0]}“ (${S.xp}/${r[i][1]} Punkte).`; };
+const careerChapterGoal = i => { const r=CAREERS[S.career].ranks; return `Erreiche den Rang „${r[i][0]}“ (${S.xp}/${r[i][1]} ${S.career==="regie"?"Ruf":"Punkte"}).`; };
 const careerIdx = key => { const n=CAREERS[S.career].ranks.length; return {k1:1,k2:Math.floor(n/2),k3:n-2,top:n-1}[key]; };
 function actionsFilm(){
   const A = [];
@@ -710,11 +734,11 @@ function end(t,x){ $("endT").textContent=t; $("endX").textContent=x; $("end").cl
 /* ---------- Anzeige ---------- */
 let openCat=null;
 function render(){
-  $("stats").innerHTML = [["Tag",S.day+(inSchool()?" "+wdName():"")+"/"+(inSchool()?SCHOOL_DAYS:MAX_DAYS)],["Geld","$"+S.money],["Energie",S.energy],...(inSchool()?[["Noten",S.grade+"%"],["Beliebt",S.pop]]:isFilm()?[["Ruhm",S.fame+"/"+FAME_GOAL]]:[["Punkte",S.xp+"/"+CAREERS[S.career].top]]),...(S.career==="crime"?[["Fahndung",S.heat+"%"]]:[]),...(S.debt>0?[["Schuld","$"+S.debt]]:[]),...(S.sucht>0?[["Sucht",S.sucht+"%"]]:[]),...((S.stress||0)>0?[["Stress",S.stress+"%"]]:[])]
+  $("stats").innerHTML = [["Tag",S.day+(inSchool()?" "+wdName():"")+"/"+(inSchool()?SCHOOL_DAYS:MAX_DAYS)],["Geld","$"+S.money],["Energie",S.energy],...(inSchool()?[["Noten",S.grade+"%"],["Beliebt",S.pop]]:isFilm()?[["Ruhm",S.fame+"/"+FAME_GOAL]]:[[S.career==="regie"?"Ruf":"Punkte",S.xp+"/"+CAREERS[S.career].top]]),...(S.career==="crime"?[["Fahndung",S.heat+"%"]]:[]),...(S.debt>0?[["Schuld","$"+S.debt]]:[]),...(S.sucht>0?[["Sucht",S.sucht+"%"]]:[]),...((S.stress||0)>0?[["Stress",S.stress+"%"]]:[])]
     .map(([a,b])=>`<div class="st">${a}<b>${b}</b></div>`).join("");
   let r = RANKS[0][1]; for(const [min,n] of RANKS) if(S.fame>=min) r=n;
   if(inSchool()) r="Highschool-Schüler"+(S.clique?" ("+{sport:"Sportler",nerd:"Streber",party:"Partyvolk",art:"Kreativer"}[S.clique]+")":""); else if(!isFilm()) r=CAREERS[S.career].name+": "+rankName();
-  SCENES.gym.name=inSchool()?"Sporthalle":"Fitnessstudio";
+  SCENES.gym.name=inSchool()?"Sporthalle":"Fitnessstudio"; SCENES.dreh.name=S.career==="regie"?"Dein Studio":"Filmset";
   $("rank").textContent = `${r}  ·  Skill ${S.skill}  ·  Kontakte ${S.contacts}${S.role?"  ·  Dreh: "+S.role.title:""}${S.active?"  ·  Auftrag: "+S.active.title:""}`;
   $("goal").textContent = `${chTitle()}\n🎯 ${CHAPTERS[S.ck].goal()}${nextRate()?"\n"+nextRate():""}`; $("goal").style.whiteSpace="pre-line";
   const u=S.phone.unread; $("badge").style.display=u?"flex":"none"; $("badge").textContent=u;
@@ -722,26 +746,18 @@ function render(){
   $("title").textContent = SCENES[sceneKey].name;
   $("text").textContent = S.log;
   $("log").classList.remove("fade"); clearTimeout(window._lt); window._lt=setTimeout(()=>$("log").classList.add("fade"),7000);
-  const b = $("btns"); b.innerHTML="";
-  const CATS_UI=[["work","💼 Arbeit"],["train","🎓 Training & Minispiele"],["social","🥂 Soziales"],["rest","🌴 Erholung"],["other","✨ Sonstiges"],["go","➜ Orte"]];
-  const catOf=a=>a.go?"go":/Casting|drehen|Auftrag|Schicht|Produktion/i.test(a.label)?"work":/lernen|kurs|Monolog|Training|Probe|Unterricht|Gastvorlesung|beobachten|Skript schreiben|🎮/i.test(a.label)?"train":/Network|Feiern|Drinks|Hausparty|Dealer|Date|Karaoke|Mappe|Fanpost/i.test(a.label)?"social":/Schlafen|entspann|Strand-|Sauna|Surfen|Hilfe|verlassen/i.test(a.label)?"rest":"other";
-  const acts=actions(); const groups={}; acts.forEach(a=>{ (groups[catOf(a)]=groups[catOf(a)]||[]).push(a); });
-  CATS_UI.forEach(([k,t])=>{ if(!groups[k]) return;
-    const isOpen=(openCat===k);
-    const h=document.createElement("button"); h.className="folder"+(isOpen?" open":"");
-    h.innerHTML=`<span>${isOpen?"📂":"📁"} ${t}</span><small>${groups[k].length} ${isOpen?"▲":"▼"}</small>`;
-    h.onclick=()=>{ openCat=isOpen?null:k; render(); };
-    b.appendChild(h);
-    if(!isOpen) return;
-    const body=document.createElement("div"); body.className="fbody"; b.appendChild(body);
-    groups[k].forEach(a=>{
-      const el = document.createElement("button");
-      if(a.go) el.className="go";
-      el.innerHTML = a.label + (a.sub?`<small>${a.sub}</small>`:"");
-      el.onclick = ()=>{ $("drawer").classList.remove("open"); openCat=null; a.run(); render(); save(); checkEnd(); };
-      body.appendChild(el);
-    });
-  });
+  const b = $("btns"); b.innerHTML=""; const pl=$("places"); pl.innerHTML=""; const tb=$("tabs"); tb.innerHTML="";
+  const CATS_UI=[["work","💼","Arbeit"],["train","🎓","Lernen"],["social","🥂","Soziales"],["rest","🌴","Erholung"],["other","✨","Mehr"]];
+  const catOf=a=>/Casting|drehen|Auftrag|Schicht|Produktion/i.test(a.label)?"work":/lernen|kurs|Monolog|Training|Probe|Unterricht|Gastvorlesung|beobachten|Skript schreiben|Hausaufgaben|Prüfung|Nachhilfe|🎮/i.test(a.label)?"train":/Network|Feiern|Drinks|Hausparty|Dealer|Date|Karaoke|Mappe|Fanpost|Mittagspause|Streich|quatschen|Mit Freunden|Eltern|Trinken/i.test(a.label)?"social":/Schlafen|entspann|Strand-|Sauna|Surfen|Hilfe|verlassen/i.test(a.label)?"rest":"other";
+  const acts=actions(); const groups={}; const places=[];
+  acts.forEach(a=>{ if(a.go) places.push(a); else (groups[catOf(a)]=groups[catOf(a)]||[]).push(a); });
+  const done=a=>{ $("drawer").classList.remove("open"); a.run(); render(); save(); checkEnd(); };
+  if(places.length){ const lab=document.createElement("span"); lab.textContent="➜ Hingehen:"; pl.appendChild(lab);
+    places.forEach(a=>{ const el=document.createElement("button"); el.className="go"; el.textContent=a.label.replace(/^➜\s*/,""); el.onclick=()=>done(a); pl.appendChild(el); }); }
+  const live=CATS_UI.filter(c=>groups[c[0]]);
+  if(!live.some(c=>c[0]===openCat)) openCat=live.length?live[0][0]:null;
+  live.forEach(([k,ico,t])=>{ const el=document.createElement("button"); if(k===openCat) el.className="on"; el.innerHTML=`<b>${ico}</b>${t} (${groups[k].length})`; el.onclick=()=>{ openCat=k; render(); }; tb.appendChild(el); });
+  (groups[openCat]||[]).forEach(a=>{ const el=document.createElement("button"); el.innerHTML=`<span>${a.label}</span>${a.sub?`<small>${a.sub}</small>`:""}`; el.onclick=()=>done(a); b.appendChild(el); });
 }
 
 /* ---------- Handy / Agent ---------- */
@@ -861,6 +877,7 @@ const APPS=[
   {id:"bank",    name:"Bank",        ico:"🏦", c:"linear-gradient(160deg,#4fd3e8,#1d6fb8)", view:"phBank",    title:"🏦 Bank"},
   {id:"web",     name:"Internet",    ico:"🌐", c:"linear-gradient(160deg,#6fb7ff,#2a62d9)", view:"phWeb",     title:"🌐 Internet"},
   {id:"gram",    name:"Gram",        ico:"📸", c:"linear-gradient(160deg,#f9a03f,#d6249f)", view:"phGram",    title:"📸 Gram", badge:()=>socUnread()},
+  {id:"stars",   name:"Stars",       ico:"⭐", c:"linear-gradient(160deg,#f5c542,#c4553b)", view:"phStars",   title:"⭐ Star-Datenbank", show:()=>S.career==="regie"},
   {id:"spark",   name:"Spark",       ico:"🔥", c:"linear-gradient(160deg,#ff7a7a,#e0245e)", view:"phSpark",   title:"🔥 Spark"},
   {id:"comp",    name:"Begleitung",  ico:"🥂", c:"linear-gradient(160deg,#d9b36a,#7a4a1e)", view:"phComp",    title:"🥂 Begleitservice", show:()=>S.fame>=5},
   {id:"probe",   name:"Probe",       ico:"🎭", c:"linear-gradient(160deg,#9bd36b,#2f8a4a)", view:"phProbe",   title:"🎭 Textprobe"},
@@ -888,6 +905,7 @@ function setView(v){
   if(v==="cal") renderCal();
   if(v==="gram") renderGram();
   if(v==="spark") renderSpark();
+  if(v==="stars") renderStars();
   if(v==="comp") renderComp();
   if(v==="probe") renderProbe();
   if(v==="eats") renderEats();
@@ -1194,10 +1212,8 @@ function renderChats(box){
     box.appendChild(wr);
     const mt=document.createElement("button"); mt.className="go pick"; const done=S.netDay["t_"+u.id]===S.day; mt.textContent=done?"Heute schon getroffen":`🥂 Treffen (60 $, -15 Energie)`; mt.disabled=done||userRel(u.id)<48;
     if(userRel(u.id)<48) mt.textContent="🔒 Vertrauen 48 % nötig";
-    mt.onclick=()=>{ if(!need(15)||!pay(60))return; S.energy-=15; S.netDay["t_"+u.id]=S.day; S.rel[u.id]=clampRel(userRel(u.id)+5); const x=Math.random(); let t;
-      if(x<.4){ S.contacts++; t=`Das Treffen mit ${u.name} bringt dich weiter. Kontakte +1.`; } else if(x<.75){ const f=40+Math.round(Math.random()*60); S.followers+=f; t=`Ein gemeinsames Foto mit ${u.name} geht rum. Follower +${f}.`; } else t=`Netter Abend mit ${u.name}.`;
-      c.msgs.push({f:"them",t:"Das war schön. Bis bald!"}); logS(t); S.log=t;
-      if(u.ind && userRel(u.id)>=60 && chance(.3)){ openClip("treffen","treffen",6,t); } else { say(t); }
+    mt.onclick=()=>{ if(!need(15)||!pay(60))return; S.energy-=15; S.netDay["t_"+u.id]=S.day; S.rel[u.id]=clampRel(userRel(u.id)+5);
+      c.msgs.push({f:"them",t:"Das war schön. Bis bald!"}); save(); render(); playTree("cafe",u.name.split(" ")[0],{uid:u.id});
       save(); renderGram(); render(); };
     box.appendChild(mt); return; }
   const ids=Object.keys(sc.chats); if(!ids.length) box.appendChild(card("<h4>Noch keine Chats</h4><p>Folge Leuten im Feed, kommentiere und like. Dann schreiben sie dir.</p>"));
@@ -1245,12 +1261,7 @@ function renderSpark(){
   const m=card(`<h4>Deine Matches (${S.spark.m.length})</h4><p>${S.spark.m.length?"Lade jemanden ein: 60 $, -15 Energie.":"Noch niemand. Swipe weiter."}</p>`);
   S.spark.m.forEach((nm,idx)=>{ const b=document.createElement("button"); b.className="pick"; b.textContent=`🍷 Date mit ${nm}`; b.onclick=()=>{
     if(!need(15)||!pay(60))return; S.energy-=15; S.spark.m.splice(idx,1);
-    const x=Math.random(); let t;
-    if(x<.35){ S.contacts++; t=`Der Abend mit ${nm} läuft toll. Sie stellt dich Leuten aus der Branche vor. Kontakte +1.`; }
-    else if(x<.65){ const f=40+Math.round(Math.random()*40); S.followers+=f; t=`Ein gemeinsames Foto mit ${nm} geht rum. Follower +${f}.`; }
-    else if(x<.85) t=`Netter Abend mit ${nm}, aber es bleibt bei einem Abend.`;
-    else { S.fame=Math.max(0,S.fame-1); t=`${nm} erzählt nach dem Date Geschichten über dich. Ruhm -1.`; }
-    say(t); renderSpark(); }; m.appendChild(b); });
+    save(); render(); playTree("spark",nm,{}); renderSpark(); }; m.appendChild(b); });
   box.appendChild(m);
 }
 /* ---------- Begleitservice ---------- */
@@ -1268,6 +1279,171 @@ const OCCASIONS=[
 ];
 let compSel=null;
 const DATE_CLIPS=6;
+/* ---------- Interaktive Dates ----------
+   Jedes Date ist ein kleiner Baum aus Clips: videos/dates/<date>_<knoten>.mp4
+   Die Szene läuft in Schleife, bis du auf „Weiter“ tippst. Ablauf: start -> 2 Optionen -> Zwischenszene -> 2 Optionen -> Abschluss-Szene -> 2 Optionen -> Ende "gut" oder "schlecht". */
+const DT_AT=10;
+const DATE_TREES={
+  dinner:{ col:"#2a1020,#c4553b", need:1,
+    start:["Ihr sitzt in einem edlen Restaurant. {n} lächelt dich an, da kommt der Kellner an den Tisch.",[["🍷 Erst Getränke bestellen","wein",0],["🍽️ Gleich das Essen bestellen","essen",1]]],
+    wein:["Der Kellner bringt die Weinkarte. {n} wartet gespannt, was du auswählst.",[["🥂 Zusammen etwas aussuchen","abschluss",1],["🍾 Die besondere Flasche bestellen","abschluss",-1]]],
+    essen:["Das Essen kommt. {n} probiert und fragt, wie es dir schmeckt.",[["😊 Alles teilen und probieren","abschluss",1],["🍝 Jeder sein eigenes Gericht","abschluss",-1]]],
+    abschluss:["Der Kellner bringt die Rechnung. {n} schaut dich erwartungsvoll an.",[["💳 Du lädst {n} ein","end",1],["🧾 Getrennt bezahlen","end",-1]]],
+    gut:"Ihr bleibt bis spät im Restaurant. Am Nachbartisch sitzt ein Produzent, der euch bemerkt hat.",
+    schlecht:"Die Stimmung kippt. {n} verabschiedet sich früh, und ein Gast filmt die Szene.",
+    good:()=>{ S.fame+=2; S.contacts++; return "Ruhm +2, Kontakte +1."; },
+    bad:()=>{ S.followers=Math.max(0,S.followers-60); S.stress=Math.min(100,(S.stress||0)+10); return "Follower -60, Stress +10."; } },
+  gala:{ col:"#1a1a2a,#8a6d2b", need:1,
+    start:["Roter Teppich: Blitzlichter, Fotografen rufen deinen Namen. {n} hakt sich bei dir ein.",[["📸 Für die Fotografen posieren","pose",1],["🤝 Direkt zu den Gästen gehen","gaeste",0]]],
+    pose:["Die Fotografen wollen ein gemeinsames Bild mit {n}.",[["😄 Locker bleiben und lachen","abschluss",1],["💎 Ernst und elegant posieren","abschluss",-1]]],
+    gaeste:["Ein bekannter Regisseur steht in einer Gruppe nur ein paar Schritte entfernt.",[["🙂 Dich dem Regisseur vorstellen","abschluss",1],["🥂 Erst mit {n} an die Bar","abschluss",-1]]],
+    abschluss:["Später am Abend hält dir ein Reporter ein Mikrofon hin.",[["🎤 Das Interview geben","end",1],["🚪 Dem Reporter höflich ausweichen","end",-1]]],
+    gut:"Der Regisseur merkt sich deinen Namen. Die Fotos vom Abend gehen durch die Presse.",
+    schlecht:"Ein peinlicher Moment landet vor der Kamera. Die Gäste tuscheln.",
+    good:()=>{ S.fame+=3; S.contacts+=2; return "Ruhm +3, Kontakte +2."; },
+    bad:()=>{ S.fame=Math.max(0,S.fame-1); S.followers=Math.max(0,S.followers-80); return "Ruhm -1, Follower -80."; } },
+  beach:{ col:"#14465e,#f0b45a", need:1,
+    start:["Venice Beach, Sonne und Wellen. {n} zeigt aufs Wasser, dann zur Strandbar.",[["🏄 Ins Wasser gehen","wasser",1],["🍹 Zur Strandbar","bar",0]]],
+    wasser:["Die Wellen sind hoch. {n} fragt, ob du dich traust.",[["🌊 Gemeinsam vorsichtig hinein","abschluss",1],["🏄 Mit dem Surfbrett hinaus","abschluss",-1]]],
+    bar:["An der Bar läuft Musik. {n} tanzt im Sand zum Takt.",[["🎶 Mittanzen","abschluss",1],["🍹 Zwei Drinks bestellen","abschluss",-1]]],
+    abschluss:["Die Sonne geht unter. {n} schlägt vor, noch am Strand zu bleiben.",[["🌅 Gemeinsam den Sonnenuntergang genießen","end",1],["📸 Fotos vom Sonnenuntergang machen","end",-1]]],
+    gut:"Ein schöner Tag am Meer. Jemand macht ein Foto von euch, es sieht großartig aus.",
+    schlecht:"Der Tag verläuft schief, und ein unvorteilhaftes Foto macht die Runde.",
+    good:()=>{ S.followers+=120; S.energy=Math.min(100,S.energy+10); return "Follower +120, Energie +10."; },
+    bad:()=>{ S.followers=Math.max(0,S.followers-40); S.energy=Math.max(0,S.energy-5); return "Follower -40, Energie -5."; } },
+  club:{ col:"#2a0f3a,#e0408c", need:1,
+    start:["Der Club ist voll, der Bass dröhnt. Der Türsteher winkt euch durch, {n} zieht dich mit.",[["💃 Auf die Tanzfläche","tanz",1],["🍸 In die VIP-Lounge","vip",0]]],
+    tanz:["Die DJane ruft einen Tanzwettbewerb aus.",[["🔥 Mitmachen und Spaß haben","abschluss",1],["🎧 Zur DJane gehen","abschluss",-1]]],
+    vip:["In der Lounge kommt ein bekannter Influencer an euren Tisch.",[["🙂 Freundlich Hallo sagen","abschluss",1],["🍸 Am Tisch bleiben","abschluss",-1]]],
+    abschluss:["Es wird spät, die Musik wird leiser. {n} ist müde und schaut auf die Uhr.",[["🚕 Ein Taxi rufen","end",1],["🥂 Noch eine Runde bleiben","end",-1]]],
+    gut:"Ihr seid der Gesprächsstoff des Abends. Videos von euch gehen rum.",
+    schlecht:"Der Abend endet im Ärger. Die Rechnung ist hoch, die Stimmung weg.",
+    good:()=>{ S.followers+=100; S.fame+=1; return "Follower +100, Ruhm +1."; },
+    bad:()=>{ S.stress=Math.min(100,(S.stress||0)+15); S.money=Math.max(0,S.money-50); return "Stress +15, Geld -50 $."; } },
+  spark:{ col:"#3a1d1d,#e0245e", need:1,
+    start:["Ein kleines Café-Restaurant. {n} sitzt schon am Tisch und winkt dir zu. Die Kellnerin kommt vorbei.",[["☕ Mit einem Kaffee starten","kaffee",0],["🍷 Gleich einen Wein bestellen","wein",1]]],
+    kaffee:["Ihr kommt ins Gespräch. {n} fragt, was du eigentlich machst.",[["💬 Von deinem Traum erzählen","abschluss",1],["❓ Erst {n} nach ihrem Leben fragen","abschluss",-1]]],
+    wein:["{n} schlägt einen Toast vor.",[["👂 Zuhören","abschluss",1],["🥂 Selbst eine Geschichte erzählen","abschluss",-1]]],
+    abschluss:["Das Date neigt sich dem Ende zu. Die Kellnerin fragt, ob ihr noch etwas wollt.",[["🙂 Ein zweites Treffen vorschlagen","end",1],["🚶 Zusammen noch spazieren","end",-1]]],
+    gut:"Der Abend ist leicht und lustig. Ihr verabschiedet euch herzlich, {n} stellt dich noch jemandem vor.",
+    schlecht:"Das Gespräch kommt nicht in Gang. {n} schaut irgendwann auf die Uhr.",
+    good:()=>{ S.contacts++; S.energy=Math.min(100,S.energy+10); return "Kontakte +1, Energie +10."; },
+    bad:()=>{ S.energy=Math.max(0,S.energy-5); return "Energie -5."; } },
+  cafe:{ col:"#33261f,#a8744a", need:1,
+    start:["Ihr trefft euch in einem kleinen Café. {n} begrüßt dich mit einem Lächeln, die Kellnerin zeigt auf zwei Plätze.",[["🌤️ Draußen sitzen","draussen",1],["🍰 Drinnen an die Theke","drinnen",0]]],
+    draussen:["Ein Fotograf geht vorbei. {n} fragt, ob ihr ein Foto macht.",[["📸 Gemeinsam lächeln","abschluss",1],["☕ Das Foto auslassen","abschluss",-1]]],
+    drinnen:["Die Barista fragt nach euren Bestellungen.",[["☕ Für {n} mitbestellen","abschluss",1],["🍰 Etwas teilen","abschluss",-1]]],
+    abschluss:["Ihr geht zusammen aus dem Café. {n} fragt, was du morgen vorhast.",[["🗓️ Einen Plan für morgen erzählen","end",1],["🌆 Spontan etwas vorschlagen","end",-1]]],
+    gut:"Ein entspannter Nachmittag. Ihr verabschiedet euch mit dem Gefühl, dass es nicht das letzte Mal war.",
+    schlecht:"Der Nachmittag ist anstrengend. {n} verabschiedet sich kühl.",
+    good:c=>{ S.contacts++; S.followers+=60; if(c.uid) S.rel[c.uid]=clampRel(userRel(c.uid)+5); return "Kontakte +1, Follower +60, Beziehung +5."; },
+    bad:c=>{ if(c.uid) S.rel[c.uid]=clampRel(userRel(c.uid)-5); return "Beziehung -5."; } },
+};
+
+/* ---------- Regie: Produktionen mit Entscheidungen ----------
+   Du bist Regisseur. Du wählst Format, Besetzung (wer mit wem) und entscheidest Szene für Szene.
+   Clips: videos/produktion/<format>_<szene>.mp4  (s1, s2a, s2b, s3, s4a, s4b, s5, gut, schlecht)
+   Alles bleibt jugendfrei-andeutend: Kamera schwenkt weg, Schnitt, Abblende. Alle Beteiligten sind volljährig und freiwillig dabei. */
+const TIERS=["","Newcomer","Bekannt","Beliebt","Superstar"], FEE=[0,80,220,500,1100], TAGE={romantisch:"🌹 romantisch",wild:"🔥 wild",witzig:"😄 witzig",elegant:"🎩 elegant"};
+const PERF=[
+  {id:"kira",n:"Kira Bell",g:"f",t:1,tag:"romantisch"},{id:"tess",n:"Tess Monday",g:"f",t:1,tag:"witzig"},
+  {id:"ivy",n:"Ivy Laurent",g:"f",t:2,tag:"elegant"},{id:"sasha",n:"Sasha Monroe",g:"f",t:2,tag:"wild"},
+  {id:"bianca",n:"Bianca Rossi",g:"f",t:3,tag:"elegant"},{id:"jolie",n:"Jolie Fox",g:"f",t:3,tag:"witzig"},
+  {id:"nova",n:"Nova Sterling",g:"f",t:4,tag:"romantisch"},
+  {id:"jake",n:"Jake Holloway",g:"m",t:1,tag:"witzig"},{id:"milo",n:"Milo Reed",g:"m",t:1,tag:"romantisch"},
+  {id:"leo",n:"Leo Marchetti",g:"m",t:2,tag:"elegant"},{id:"dean",n:"Dean Cross",g:"m",t:2,tag:"wild"},
+  {id:"rico",n:"Rico Valente",g:"m",t:3,tag:"wild"},{id:"theo",n:"Theo Blackwood",g:"m",t:3,tag:"romantisch"},
+  {id:"adrian",n:"Adrian Kane",g:"m",t:4,tag:"elegant"},
+];
+const FORMATS=[
+  {id:"nachbarn",name:"„Nachbarn“",sub:"kleines Indie-Label, Newcomer",t:1,minXp:0,budget:150,rev:600,xp:[8,3],fol:[60,0],studio:"Neon Lane Productions",loc:"in einer kleinen Wohnung",col:"#33261f,#a8744a"},
+  {id:"neon",name:"„Neon Nights“",sub:"Web-Serie, bekannte Gesichter",t:2,minXp:35,budget:400,rev:1000,xp:[14,5],fol:[150,20],studio:"Velvet Studios",loc:"in einem Neon-Loft",col:"#2a0f3a,#e0408c"},
+  {id:"velvet",name:"„Velvet Hour“",sub:"Premium-Label, beliebte Stars",t:3,minXp:120,budget:900,rev:2400,xp:[24,8],fol:[300,50],studio:"Skyline Pictures",loc:"in einem Samt-Studio",col:"#2a1020,#8a3a5a"},
+  {id:"golden",name:"„Golden Hour“",sub:"Prestige-Produktion mit Superstars",t:4,minXp:260,budget:2500,rev:6000,xp:[40,14],fol:[800,100],studio:"Golden Gate Media",loc:"in einer Villa am Meer",col:"#1a1a2a,#d19a3a"},
+];
+function prodTree(F){
+  const T={dir:"produktion",first:"s1",col:F.col,fmt:F};
+  T.s1=["Vorgespräch "+F.loc+": {f} und {m} sitzen dir gegenüber, die Crew baut das Licht auf. Wie beginnst du den Drehtag?",[["🗣️ Erst in Ruhe reden, Wünsche und Grenzen klären","s2a",1,"romantisch"],["🎬 Direkt mit einem lockeren Probedreh starten","s2b",0,"wild"]]];
+  T.s2a=["Ihr nehmt euch Zeit. {f} und {m} werden vertrauter, die Stimmung ist entspannt. Welchen Ton soll die Produktion bekommen?",[["🌹 Romantisch und zärtlich","s3",0,"romantisch"],["😄 Locker und witzig","s3",0,"witzig"],["🎩 Elegant und stilvoll","s3",0,"elegant"]]];
+  T.s2b=["Der Probedreh läuft. {f} und {m} improvisieren, die Crew grinst. Wohin führst du das Ganze?",[["🔥 Mehr Tempo und Spontaneität","s3",0,"wild"],["😄 Den Humor betonen","s3",0,"witzig"],["🎩 Ruhiger und eleganter führen","s3",0,"elegant"]]];
+  T.s3=["Die Kamera läuft, der Drehtag beginnt richtig. Wie fängst du die Szene ein?",[["💡 Warmes Licht, weiche Musik","s4a",0,"romantisch"],["🎥 Handkamera, ganz nah dran","s4b",0,"wild"],["📸 Ruhige, saubere Einstellungen","s4a",0,"elegant"]]];
+  T.s4a=["Das Bild wirkt harmonisch, {f} und {m} lachen miteinander. Die Kamera schwenkt dezent weg, wie es sich für diesen Film gehört. Was soll als Nächstes passieren?",[["🌙 Die Stimmung langsam steigern","s5",0,"romantisch"],["😄 Mit einem witzigen Moment auflockern","s5",0,"witzig"]]];
+  T.s4b=["Der Dreh nimmt Fahrt auf, die Crew arbeitet konzentriert. Die Szene bleibt andeutend, ein Schnitt folgt auf den nächsten. Wie gehst du weiter vor?",[["⚡ Das Tempo halten","s5",0,"wild"],["🎩 Kurz bremsen und neu ordnen","s5",1,"elegant"]]];
+  T.s5=["Ein Zwischenfall: Ein Scheinwerfer fällt aus, und {m} wirkt erschöpft. Alle schauen zu dir. Was tust du?",[["☕ Pause einlegen und fragen, wie es allen geht","end",2],["🔄 Szene umplanen und neu ausleuchten","end",1],["⏩ Weiterdrehen, die Zeit drängt","end",-1]]];
+  T.gut="Der Schnitt sitzt. {f} und {m} verabschieden sich lachend, die Crew applaudiert. Abblende. Das Label ist begeistert.";
+  T.schlecht="Die Szenen wirken zusammengewürfelt, im Schnitt fehlt die Spannung. {f} und {m} gehen schweigend vom Set. Das Label ist nicht überzeugt.";
+  T.prob=st=>clamp(.28+st.score*.07+(st.ctx.fam||0)*.04+((st.ctx.lv&&st.ctx.lv.pm)||0)+ib("chance")*.5+S.skill*.004,.12,.92);
+  const done=hit=>c=>{ const mul=1+.2*(c.f.t+c.m.t-2), rev=Math.round(F.rev*mul*(hit?1.5:.5)*((c.lv&&c.lv.rm)||1)*(1+ib("pay"))), xp=hit?F.xp[0]:F.xp[1], fol=hit?F.fol[0]:F.fol[1];
+    S.money+=rev; S.xp+=xp; S.followers+=fol; S.cast=S.cast||{}; S.cast[c.f.id]=(S.cast[c.f.id]||0)+1; S.cast[c.m.id]=(S.cast[c.m.id]||0)+1; S.prods=(S.prods||0)+1; S.prodRev=(S.prodRev||0)+rev; S.prodCost=(S.prodCost||0)+c.cost; S.contract=S.contract||{}; [c.f.id,c.m.id].forEach(i=>{ if(S.contract[i]>0 && --S.contract[i]<=0) delete S.contract[i]; });
+    return (hit?"Ein Hit! ":"Ein Flop. ")+`Einnahmen ${rev} $ (Kosten ${c.cost} $) · Ruf +${xp}`+(fol?` · Follower +${fol}`:"")+"."; };
+  T.good=done(true); T.bad=done(false); return T;
+}
+function newProduction(){
+  S.cast=S.cast||{};
+  story({title:"🎬 Neue Produktion", text:`Welches Format willst du drehen? Je größer das Format, desto bekannter die Gesichter, die du buchen kannst.\nDein Ruf: ${S.xp}`,
+    choices:[...FORMATS.map(F=>({label:(S.xp>=F.minXp?"":"🔒 ")+`${F.name} · ${F.sub} · Budget ${F.budget} $`+(S.xp>=F.minXp?"":` (ab Ruf ${F.minXp})`), run:()=>{ if(S.xp<F.minXp){ S.log=`Dafür brauchst du mindestens ${F.minXp} Ruf.`; return; } pickCast(F); }})),{label:"Abbrechen"}]});
+}
+const LEVELS=[{n:"💸 Sparsam",bm:.6,pm:-.08,rm:.9,d:"kleines Team, einfache Technik"},{n:"🎬 Standard",bm:1,pm:0,rm:1,d:"solides Team"},{n:"💎 Premium",bm:1.6,pm:.08,rm:1.25,d:"beste Technik, großes Team"}];
+const UNLOCK=[0,0,35,120,260];
+const PBIO={kira:[23,"Neu im Geschäft, herzlich und bodenständig. Wirkt vor der Kamera ganz natürlich."],tess:[24,"Schlagfertig, mit Comedy-Hintergrund. Bringt jedes Set zum Lachen."],ivy:[27,"Ehemalige Tänzerin, stilvoll und zuverlässig. Ein Liebling kleiner Labels."],sasha:[26,"Impulsiv und mutig. Improvisiert gern, braucht aber klare Absprachen."],bianca:[31,"Glamouröser Auftritt, hohe Ansprüche an Licht und Kostüm. Absolut verlässlich."],jolie:[29,"Verspielt, mit großer Online-Fangemeinde. Bringt Reichweite mit."],nova:[33,"Die Ikone des Genres. Wer sie bucht, bekommt Aufmerksamkeit und höchste Ansprüche."],jake:[25,"Der Typ von nebenan mit trockenem Humor. Arbeitet professionell und pünktlich."],milo:[24,"Sanft und aufmerksam. Hört genau zu und gibt Kolleginnen Sicherheit."],leo:[30,"Charmant und gepflegt, gelernter Schauspieler. Sehr zuverlässig."],dean:[28,"Energiegeladen, immer mit Tempo. Braucht einen Regisseur, der bremsen kann."],rico:[32,"Erfahrener Profi mit rauem Charme. Liefert auch bei engen Drehplänen."],theo:[34,"Ruhig und warmherzig. Bei Kolleginnen beliebt, bei Fans sowieso."],adrian:[38,"Der Superstar unter den Männern. Perfektionist, teuer und jedes Geld wert."]};
+const feeOf=p=>Math.round(FEE[p.t]*((S.contract&&S.contract[p.id]>0)?.5:1));
+function castChoices(F,g,next){
+  return PERF.filter(p=>p.g===g && p.t<=F.t && p.t>=F.t-1).map(p=>({label:`${p.n} · ${TIERS[p.t]} · ${feeOf(p)} $${S.contract&&S.contract[p.id]>0?" (Vertrag)":""} · ${TAGE[p.tag]}`+(S.cast[p.id]?` · ${S.cast[p.id]}x gedreht`:""), run:()=>next(p)}));
+}
+function pickCast(F){
+  story({title:F.name+": Besetzung", text:"Wen buchst du für die Hauptrolle der Frau? Der Stil (🌹🔥😄🎩) entscheidet später mit, wie gut die Chemie ist. Mehr Infos findest du in der Star-Datenbank auf dem Handy.", choices:[...castChoices(F,"f",f=>{
+    story({title:F.name+": Besetzung", text:`Mit ${f.n} (${TAGE[f.tag]}). Und wer spielt den Mann?`, choices:[...castChoices(F,"m",m=>{
+      const fees=feeOf(f)+feeOf(m), fam=Math.min(2,Math.floor(((S.cast[f.id]||0)+(S.cast[m.id]||0))/3)+((S.contract&&(S.contract[f.id]>0||S.contract[m.id]>0))?1:0));
+      story({title:"Budget festlegen", text:`${F.name}\n${f.n} (${TAGE[f.tag]}) und ${m.n} (${TAGE[m.tag]})\nGagen: ${fees} $\nGeld: ${S.money} $ · -30 Energie`+(fam?"\nVertrauen und Erfahrung geben einen Bonus.":""),
+        choices:[...LEVELS.map(lv=>{ const cost=Math.round(F.budget*lv.bm)+fees; return {label:`${lv.n} · ${cost} $ (${lv.d})`, run:()=>{ if(!need(30)||!pay(cost)) return; S.energy-=30; S.lastStudio=F.studio; showScene("dreh"); render(); save(); playTree(F.id,"",{F,f,m,tags:[f.tag,m.tag],cost,fam,lv},prodTree(F)); }}; }),{label:"Abbrechen"}]});
+    }),{label:"Abbrechen"}]});
+  }),{label:"Abbrechen"}]});
+}
+/* ---------- Star-Datenbank (Handy) ---------- */
+let starTab="f";
+function renderStars(){
+  const box=$("phStars"); box.innerHTML=""; S.cast=S.cast||{}; S.contract=S.contract||{};
+  const rev=S.prodRev||0, cst=S.prodCost||0, nct=Object.keys(S.contract).length;
+  box.appendChild(card(`<h4>Budget</h4><p>Kontostand ${fmt(S.money)} $<br>Produktionen: ${S.prods||0} · Umsatz ${fmt(rev)} $ · Kosten ${fmt(cst)} $ · <b style="color:${rev-cst>=0?"var(--ok,#6c6)":"var(--bad)"}">Gewinn ${fmt(rev-cst)} $</b><br>Laufende Verträge: ${nct}</p>`,"act"));
+  box.appendChild(card(`<p>Ein Vertrag kostet das Doppelte der Gage und gilt für 6 Drehs. Dafür zahlst du nur die halbe Gage, und die Zusammenarbeit wird vertrauter. Beim Dreh wählst du Sparsam, Standard oder Premium.</p>`));
+  const tr=document.createElement("div"); tr.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px";
+  [["f","♀ Frauen"],["m","♂ Männer"]].forEach(([k,l])=>{ const b=document.createElement("button"); b.className=starTab===k?"go":"pick"; b.style.textAlign="center"; b.textContent=l; b.onclick=()=>{ starTab=k; renderStars(); }; tr.appendChild(b); });
+  box.appendChild(tr);
+  PERF.filter(p=>p.g===starTab).forEach(p=>{
+    const lock=S.xp<UNLOCK[p.t], bio=PBIO[p.id]||[25,""], ct=S.contract[p.id]>0;
+    const c=card(lock?`<h4>🔒 ${TIERS[p.t]}-Star</h4><p>Freigeschaltet ab Ruf ${UNLOCK[p.t]}.</p>`:
+      `<div style="display:flex;gap:10px">${portrait(p.n)}<div><h4>${p.n}, ${bio[0]}</h4><p>${"★".repeat(p.t)}${"☆".repeat(4-p.t)} ${TIERS[p.t]} · ${TAGE[p.tag]}<br>${bio[1]}<br><span class="p">Gage ${FEE[p.t]} $${ct?` · Vertrag: ${feeOf(p)} $, noch ${S.contract[p.id]} Drehs`:""} · ${S.cast[p.id]||0}x gedreht</span></p></div></div>`);
+    if(!lock){ const b=document.createElement("button"); b.className="pick"; b.style.textAlign="center";
+      if(ct){ b.textContent="Vertrag beenden"; b.onclick=()=>{ delete S.contract[p.id]; save(); renderStars(); }; }
+      else { const price=FEE[p.t]*2; b.textContent=`Vertrag abschließen · ${price} $ (6 Drehs)`; b.onclick=()=>{ if(!pay(price)) return; S.contract[p.id]=6; say(`${p.n} unterschreibt einen Vertrag über 6 Drehs.`); save(); renderStars(); phStatus(); }; }
+      c.appendChild(b); }
+    box.appendChild(c); });
+}
+let dtState=null;
+function playTree(id,name,ctx,T0){
+  const T=T0||DATE_TREES[id]; dtState={id,T,name,score:0,ctx:ctx||{},tm:null,k:T.first||"start"};
+  $("dateView").style.background="linear-gradient(160deg,"+dtState.T.col+")"; $("dateView").classList.add("show");
+  dtNode(dtState.k);
+}
+function dtNode(k){
+  const st=dtState; if(!st) return; clearTimeout(st.tm); st.k=k; const T=st.T, v=$("dateVid"), fix=t=>t.replace(/\{n\}/g,st.name).replace(/\{f\}/g,(st.ctx.f&&st.ctx.f.n)||"").replace(/\{m\}/g,(st.ctx.m&&st.ctx.m.n)||"");
+  $("dateView").classList.remove("dim"); const box=$("dateChoices"); box.innerHTML=""; $("dateSkip").style.display="none"; $("dateDone").style.display="none";
+  v.onerror=()=>{ v.onerror=null; v.removeAttribute("src"); v.load(); };
+  v.src=VIDEO_FOLDER+(T.dir||"dates")+"/"+st.id+"_"+k+".mp4"; v.load(); v.play().catch(()=>{});
+  if(k==="gut"||k==="schlecht"){
+    const ok=k==="gut", fx=(ok?T.good:T.bad)(st.ctx); const res=fix(T[k])+"\n"+fx;
+    $("dateTxt").style.whiteSpace="pre-line"; $("dateTxt").textContent=res; logS(res); S.log=res; save(); phStatus(); render();
+    st.tm=setTimeout(()=>{ if(dtState===st) $("dateDone").style.display=""; },4000);
+    $("dateSkip").style.display=""; $("dateSkip").textContent="⏩ Weiter"; $("dateSkip").onclick=()=>{ $("dateSkip").style.display="none"; $("dateDone").style.display=""; };
+    return;
+  }
+  const N=T[k]; $("dateTxt").style.whiteSpace="pre-line"; $("dateTxt").textContent=fix(N[0]);
+  const show=()=>{ if(dtState!==st||st.k!==k) return; clearTimeout(st.tm); $("dateView").classList.add("dim"); $("dateSkip").style.display="none"; box.innerHTML="";
+    [...N[1]].sort(()=>Math.random()-.5).forEach(([l,to,sc,tag])=>{ const b=document.createElement("button"); b.className="pick"; b.textContent=fix(l);
+      b.onclick=()=>{ st.score+=sc; if(tag&&st.ctx.tags) st.ctx.tags.forEach(x=>{ if(x===tag) st.score+=1; }); if(to==="end"){ const p=T.prob?T.prob(st):clamp(.5+(st.score-1)*.12+S.fame/500+(tal("charme")||0)*.03,.2,.9); dtNode(chance(p)?"gut":"schlecht"); } else dtNode(to); }; box.appendChild(b); }); };
+  $("dateSkip").style.display=""; $("dateSkip").textContent="➡️ Weiter: Entscheidung treffen"; $("dateSkip").onclick=show;
+}
+
 /* ---------- Minispiel-Engine ---------- */
 let mgT=[];
 function mgStop(){ mgT.forEach(t=>{ clearInterval(t); clearTimeout(t); }); mgT=[]; $("mg").classList.remove("show"); }
@@ -1338,7 +1514,7 @@ function playDateVideo(text){
   v.onerror=next; next();
   $("dateTxt").textContent=text; $("dateView").classList.add("show");
 }
-$("dateDone").onclick=()=>{ $("dateView").classList.remove("show"); const v=$("dateVid"); v.onerror=null; v.pause(); v.removeAttribute("src"); render(); renderComp(); };
+$("dateDone").onclick=()=>{ if(dtState){ clearTimeout(dtState.tm); dtState=null; } $("dateChoices").innerHTML=""; $("dateSkip").style.display="none"; $("dateDone").style.display=""; $("dateView").style.background=""; $("dateView").classList.remove("show","dim"); setTimeout(()=>{ checkEnd(); checkChapter(); },0); const v=$("dateVid"); v.onerror=null; v.pause(); v.removeAttribute("src"); render(); renderComp(); };
 function renderComp(){
   const box=$("phComp"); box.innerHTML="";
   const info=card("<h4>Begleitservice</h4><p>Du buchst eine Begleitung für einen Anlass (Essen, Event, Ausgehen). Je nach Abend passiert Unterschiedliches, und jedes Mal läuft ein anderes Video.</p>","act"); box.appendChild(info);
@@ -1354,13 +1530,7 @@ function renderComp(){
   const go=document.createElement("button"); go.className="go pick"; go.style.textAlign="center";
   if(!compSel||compSel.c==null||compSel.o==null){ go.textContent="Bitte Begleitung und Anlass wählen"; go.disabled=true; }
   else { const c=COMPANIONS[compSel.c], o=OCCASIONS[compSel.o], price=Math.round(c.price*o.mul); go.textContent=`Buchen · ${price} $ · -20 Energie`;
-    go.onclick=()=>{ if(!need(20)||!pay(price))return; S.energy-=20; compSel=null;
-      const x=Math.random(); let t;
-      if(x<.12){ S.followers=Math.max(0,S.followers-80); S.fame=Math.max(0,S.fame-1); t=`${c.name}: ${o.name}. Ein Paparazzo macht ein unvorteilhaftes Foto. Follower -80, Ruhm -1.`; }
-      else if(x<.45){ const f=2+(o.id==="gala"?2:0); S.fame+=f; S.contacts+=o.id==="gala"||chance(.4)?1:0; t=`${c.name}: ${o.name}. Ein starker Auftritt, alle reden darüber. Ruhm +${f}, Kontakte +1.`; }
-      else if(x<.8){ const f=60+Math.round(Math.random()*80); S.followers+=f; t=`${c.name}: ${o.name}. Die Fotos gehen viral. Follower +${f}.`; }
-      else { S.energy=Math.min(100,S.energy+10); t=`${c.name}: ${o.name}. Ein schöner, ruhiger Abend ohne Folgen. Energie +10.`; }
-      logS(t); S.log=t; save(); playDateVideo(t); phStatus(); renderComp(); }; }
+    go.onclick=()=>{ if(!need(20)||!pay(price))return; S.energy-=20; compSel=null; save(); phStatus(); render(); playTree(o.id,c.name,{}); }; }
   box.appendChild(go);
 }
 /* ---------- Textprobe (Minispiel) ---------- */
@@ -1730,7 +1900,7 @@ function nextStory(){
 }
 function chapterCard(intro){ return {title:chTitle(), text:(intro?intro+"\n\n":"")+"🎯 Ziel: "+CHAPTERS[S.ck].goal()}; }
 function showIntro(){
-  story({title:"Hinweis ab 18", text:"Dieses Spiel erzählt ein Leben mit Schule, Partys, Alkohol, Drogen und Erwachsenwerden, mit Humor und Drama und ohne explizite Darstellungen. Alle Figuren sind volljährig.\n\nBist du 18 oder älter?", choices:[
+  story({title:"Hinweis ab 18", text:"Dieses Spiel erzählt ein Leben mit Schule, Partys, Alkohol, Drogen und Erwachsenwerden und später eine Karriere als Regisseur in der Erwachsenenfilm-Branche, mit Humor und Drama und ohne explizite Darstellungen. Alle Figuren sind volljährig.\n\nBist du 18 oder älter?", choices:[
     {label:"Ja, ich bin 18 oder älter", run:()=>{ S.age18=true; }},
     {label:"Nein", run:()=>{ storyQ.unshift({title:"Schade", text:"Dieses Spiel ist erst ab 18.", choices:[]}); storyQ.length=1; }}]});
   story({title:"Lincoln High", text:"Wie heißt du?", input:true, choices:[{label:"Weiter", run:v=>{ S.name=(v||"").trim().slice(0,14)||"Neuling"; S.introDone=true; logS("Letztes Halbjahr an der Lincoln High"); }}]});
@@ -1819,13 +1989,13 @@ function renderStory(){
   box.append(card1,info,ac,lg);
 }
 
-$("restartBtn").onclick=()=>{
+function doRestart(){
   if(!confirm("Wirklich neu starten? Dein ganzer Fortschritt geht verloren.")) return;
   S=fresh(); try{ localStorage.removeItem(SK(SLOT)); }catch(e){}
   ["end","phone","play","drawer"].forEach(i=>$(i).classList.remove("show","open"));
   showScene("elternhaus"); render(); save(); storyQ=[]; storyOpen=false; showIntro();
-};
-$("slotBtn").onclick=()=>{ $("drawer").classList.remove("open"); openSlots(); };
+}
+$("sysBtn").onclick=()=>{ $("drawer").classList.remove("open"); save(); story({title:"💾 Spiel", text:"Dein Spiel wird automatisch gespeichert.", choices:[{label:"💾 Speicherplätze", run:()=>setTimeout(openSlots,0)},{label:"🔄 Neustart (alles löschen)", run:()=>setTimeout(doRestart,0)},{label:"Schließen"}]}); };
 $("menuBtn").onclick=()=>$("drawer").classList.toggle("open");
 $("eyeBtn").onclick=()=>$("game").classList.toggle("nohud");
 $("again").onclick = ()=>{ $("end").classList.remove("show"); S=fresh(); showScene("elternhaus"); render(); save(); storyQ=[]; storyOpen=false; showIntro(); };
