@@ -203,6 +203,7 @@
    (direkt neben diese index.html). Namen genau so, klein:
      ankunft.mp4   apartment.mp4   casting.mp4   schule.mp4
      diner.mp4     dreh.mp4        party.mp4      gym.mp4
+   Schulphase: elternhaus.mp4 (Zuhause bei den Eltern), highschool.mp4 (Flur der Highschool)
    Optional: apartment_loft / apartment_villa / apartment_penthouse.mp4
              studio_velvet / studio_neon / studio_goldengate / studio_skyline / studio_bluemoon.mp4
    Fehlt eine Datei, zeigt das Spiel einfach einen Farbverlauf.
@@ -219,7 +220,14 @@ const SCENES = {
   party:    { name:"Hollywood-Party",       file:"party.mp4",    color:"#2a0f3a,#e0408c" },
   strand:   { name:"Venice Beach",          file:"strand.mp4",   color:"#14465e,#f0b45a" },
   bar:      { name:"Rooftop-Bar",           file:"bar.mp4",      color:"#10101e,#7a3fa8" },
+  restaurant:{ name:"Restaurant",           file:"restaurant.mp4",color:"#3a1f14,#e0803a" },
+  stadion:  { name:"Stadion",               file:"stadion.mp4",  color:"#0f2a14,#3fae52" },
+  revier:   { name:"Polizeirevier",         file:"revier.mp4",   color:"#10203a,#4a79c9" },
+  tonstudio:{ name:"Tonstudio",             file:"tonstudio.mp4",color:"#1c1030,#8a4fd1" },
+  hinterhof:{ name:"Hinterhof",             file:"hinterhof.mp4",color:"#1a1a1a,#5a4a3a" },
   gym:      { name:"Fitnessstudio",         file:"gym.mp4",      color:"#13261c,#3f9a5c" },
+  elternhaus:{ name:"Elternhaus",         file:"elternhaus.mp4", alt:"apartment", color:"#33261f,#a8744a", variant:1 },
+  highschool:{ name:"Highschool",         file:"highschool.mp4", alt:"schule",    color:"#1d2f4a,#4a8fc9", variant:1 },
   /* Varianten: laden erst bei Bedarf, fehlt die Datei, läuft das Standard-Video (alt) */
   apt_loft:      { name:"Loft",       file:"apartment_loft.mp4",      alt:"apartment", color:"#2b2437,#6b4f7a", variant:1 },
   apt_villa:     { name:"Villa",      file:"apartment_villa.mp4",     alt:"apartment", color:"#2b2437,#6b4f7a", variant:1 },
@@ -241,7 +249,7 @@ function vidKey(){
 let shownVid=null;
 function syncVid(){ const k=vidKey(); if(k!==shownVid) showVid(k); }
 const RANKS = [[0,"Unbekannter Traumtänzer"],[15,"Komparse"],[35,"Statist mit Text"],[55,"Nebendarsteller"],[75,"Hauptrolle"],[110,"Bekanntes Gesicht"],[150,"Star"],[200,"A-Lister"],[250,"Weltstar"],[300,"Legende"]];
-const MAX_DAYS = 150, RENT_EVERY = 7, FAME_GOAL = 300;
+const MAX_DAYS = 170, RENT_EVERY = 7, FAME_GOAL = 300;
 const fameShoot = f => Math.max(1,Math.round(f*FAME_SCALE*Math.max(.4,1-S.fame/500)));
 const FAME_SCALE=.33, PAY_SCALE=.8;
 const fameGain = f => Math.max(1,Math.round(f*Math.max(.4,1-S.fame/500)));
@@ -254,6 +262,8 @@ const HOMES=[
 ];
 const home = () => HOMES[S.home||0];
 function ensureS(){
+  if(S.phase==null){ S.phase="adult"; S.career="film"; }
+  ['grade','pop','absent','drunk','xp','heat','hw','attended','bribes','grounded'].forEach(k=>{ if(S[k]==null) S[k]=(k==='grade'?60:0); }); if(!S.exams) S.exams={};
   if(!S.rel) S.rel={marla:50,sunny:50,rex:50,dante:50}; if(S.stress==null) S.stress=0; if(!S.talents) S.talents={}; if(S.spSpent==null) S.spSpent=0;
   if(!S.stocks) S.stocks={p:[100,60,200],own:[0,0,0],cost:[0,0,0]}; if(S.loan==null) S.loan=0; if(!S.stat) S.stat={shoots:0,earned:0,best:0}; if(S.evDay==null) S.evDay=0;
 }
@@ -264,12 +274,12 @@ const MAXL=5;
 const homeMul = () => home().mul;
 const RENT = 0;
 
-let S, sceneKey = "ankunft", busy = false;
+let S, sceneKey = "elternhaus", busy = false;
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const chance = p => Math.random() < p;
 
-function fresh(){ return { day:1, money:450, energy:100, fame:0, skill:5, role:null, active:null, apps:{}, contacts:0, items:{}, netDay:{}, name:"", storyV:3, home:0, followers:0, ach:{}, rel:{marla:50,sunny:50,rex:50,dante:50}, stress:0, talents:{}, spSpent:0, stocks:{p:[100,60,200],own:[0,0,0],cost:[0,0,0]}, loan:0, tasks:null, stat:{shoots:0,earned:0,best:0}, evDay:0, chap:1, ck:"ankunft", path:null, sucht:0, crewJobs:0, absturzStart:0, debt:0, payIdx:0, flags:{}, done:{}, jobsDone:0, storyLog:[], introDone:false, fail:false, phone:{msgs:[], offers:[], unread:0}, log:"Du landest in Los Angeles. Ein Koffer, 450 Dollar und ein Plan: Du willst in der Branche ganz nach oben." }; }
+function fresh(){ return { day:1, phase:"school", career:null, grade:60, pop:10, absent:0, drunk:0, clique:null, xp:0, heat:0, exams:{}, hw:0, attended:0, bribes:0, grounded:0, money:450, energy:100, fame:0, skill:5, role:null, active:null, apps:{}, contacts:0, items:{}, netDay:{}, name:"", storyV:3, home:0, followers:0, ach:{}, rel:{marla:50,sunny:50,rex:50,dante:50}, stress:0, talents:{}, spSpent:0, stocks:{p:[100,60,200],own:[0,0,0],cost:[0,0,0]}, loan:0, tasks:null, stat:{shoots:0,earned:0,best:0}, evDay:0, chap:1, ck:"s1", path:null, sucht:0, crewJobs:0, absturzStart:0, debt:0, payIdx:0, flags:{}, done:{}, jobsDone:0, storyLog:[], introDone:false, fail:false, phone:{msgs:[], offers:[], unread:0}, log:"Du landest in Los Angeles. Ein Koffer, 450 Dollar und ein Plan: Du willst in der Branche ganz nach oben." }; }
 let SLOT=1; try{ SLOT=+(localStorage.getItem("hollywood_slot")||1)||1; }catch(e){}
 const SK = n => n===1 ? "hollywood_save" : "hollywood_save_"+n;
 function save(){ try{ localStorage.setItem(SK(SLOT), JSON.stringify({S, sceneKey})); }catch(e){} }
@@ -279,7 +289,7 @@ function openSlots(){
   story({title:"💾 Speicherplätze", text:"Wähle einen Platz. Dein aktuelles Spiel wird vorher gespeichert. Ein leerer Platz startet ein neues Spiel.",
     choices:[1,2,3].map(n=>({label:`${n===SLOT?"▶ ":""}Platz ${n}: ${slotInfo(n)}`, run:()=>{ if(n===SLOT) return; SLOT=n; try{ localStorage.setItem("hollywood_slot",String(n)); }catch(e){}
       ["end","phone","play","drawer"].forEach(i=>$(i).classList.remove("show","open"));
-      if(!load()){ S=fresh(); sceneKey="ankunft"; showScene("ankunft"); render(); save(); showIntro(); } else { showScene(sceneKey); render(); } }})).concat([{label:"Schließen"}])});
+      if(!load()){ S=fresh(); sceneKey="elternhaus"; showScene("elternhaus"); render(); save(); showIntro(); } else { showScene(sceneKey); render(); } }})).concat([{label:"Schließen"}])});
 }
 function load(){ try{ const d = JSON.parse(localStorage.getItem(SK(SLOT))); if(d && d.S && d.S.storyV===3){ S=d.S; if(!S.phone) S.phone={msgs:[],offers:[],unread:0}; if(S.home==null) S.home=0; if(S.followers==null) S.followers=0; if(!S.ach) S.ach={}; ensureS(); if(S.role===true||S.role===false) S.role=null; if(!S.apps) S.apps={}; if(!S.active) S.active=null;
     if(S.chap===undefined){ /* alter Spielstand ohne Story */
@@ -290,7 +300,7 @@ function load(){ try{ const d = JSON.parse(localStorage.getItem(SK(SLOT))); if(d
     if(S.ck===undefined){ /* Spielstand aus der Story-Version davor */
       S.ck=["ankunft","kleine","kreis","durchbruch","premiere"][Math.min(4,(S.chap||1)-1)]; S.sucht=0; S.crewJobs=0; S.absturzStart=0; S.path=S.chap>=3?"clean":null;
       if(S.flags.rival==="friend") S.flags.rival="crew";
-    } sceneKey=d.sceneKey||"ankunft"; return true; } }catch(e){} return false; }
+    } sceneKey=d.sceneKey||"ankunft"; if(S.phase==="school"){ if(sceneKey==="apartment") sceneKey="elternhaus"; if(sceneKey==="schule") sceneKey="highschool"; } return true; } }catch(e){} return false; }
 
 /* ---------- Video-Hintergrund: ein Video je Ort ---------- */
 /* Der aktuelle Ort lädt zuerst, die anderen werden nacheinander im Hintergrund nachgeladen. */
@@ -341,7 +351,193 @@ function showVid(key){
 }
 
 /* ---------- Aktionen je Ort ---------- */
-function actions(){
+/* ================= PHASEN: HIGHSCHOOL -> ERWACHSENENLEBEN ================= */
+const SCHOOL_DAYS=20, EXAM_DAYS=[8,19], PROM_DAY=18;
+const WDN=["Mo","Di","Mi","Do","Fr","Sa","So"];
+const isWeekend = () => ((S.day-1)%7)>=5;
+const wdName = () => WDN[(S.day-1)%7];
+const inSchool = () => S.phase==="school";
+const isFilm = () => S.phase!=="school" && (!S.career||S.career==="film");
+const CAREERS={
+  influ: {name:"Influencer & Musik", loc:"tonstudio", top:400, ranks:[["Hobby-Creator",0],["Mikro-Influencer",40],["Newcomer-Künstler",110],["Chart-Aufsteiger",220],["Pop-Star",400]],
+    intro:"Du ziehst in ein kleines Apartment und baust dein Profil auf. Im Tonstudio nimmst du Songs auf, auf Gram wächst deine Reichweite.", end:["Pop-Superstar 🎤","Deine Songs laufen weltweit, die Hallen sind ausverkauft. Aus dem Schüler mit dem Handy ist ein Star geworden."]},
+  gastro:{name:"Gastro & Business", loc:"restaurant", top:450, ranks:[["Tellerwäscher",0],["Kellner",40],["Barkeeper",110],["Souschef",200],["Küchenchef",320],["Restaurant-Besitzer",450]],
+    intro:"Du ziehst in ein kleines Apartment und fängst als Tellerwäscher im Restaurant an. Wer sich hocharbeitet, eröffnet irgendwann seinen eigenen Laden.", end:["Restaurant-Besitzer 🍽️","Dein eigenes Restaurant ist jeden Abend voll. Du hast dich vom Tellerwäscher zum Chef hochgearbeitet."]},
+  sport: {name:"Sport", loc:"stadion", top:450, ranks:[["Hobbyspieler",0],["College-Talent",50],["Draft-Kandidat",120],["Profi-Rookie",230],["Starspieler",340],["Legende",450]],
+    intro:"Du ziehst in ein kleines Apartment und trainierst im Stadion. Scouts achten auf Leute, die Spiel für Spiel liefern.", end:["Sport-Legende 🏆","Dein Trikot hängt unter der Hallendecke. Fans in ganz Amerika kennen deinen Namen."]},
+  cop:   {name:"Polizei", loc:"revier", top:420, ranks:[["Anwärter",0],["Streifenpolizist",45],["Detective",120],["Lieutenant",230],["Captain",340],["Polizeichef",420]],
+    intro:"Du ziehst in ein kleines Apartment und trittst in den Polizeidienst ein. Auf dem Revier zählt Zuverlässigkeit, und manchmal wirst du auf die Probe gestellt.", end:["Polizeichef 🚔","Du leitest jetzt die ganze Behörde. Die Stadt ist sicherer geworden, und du hast dir Respekt verdient."]},
+  crime: {name:"Unterwelt", loc:"hinterhof", top:420, ranks:[["Kleinganove",0],["Dieb",45],["Einbrecher",120],["Räuber",230],["Bandenchef",340],["Unterweltkönig",420]],
+    intro:"Du ziehst in ein kleines Apartment und suchst deinen Weg im Hinterhof. Wer in der Unterwelt aufsteigt, zieht Aufmerksamkeit an, und die Polizei vergisst nicht.", end:["Unterweltkönig 👑","Die Stadt gehört dir, im Verborgenen. Du hast alles, was du wolltest, und hoffentlich genug Vorsprung."]},
+};
+const rankIdx = () => { const r=CAREERS[S.career].ranks; let i=0; r.forEach((x,k)=>{ if(S.xp>=x[1]) i=k; }); return i; };
+const rankName = () => CAREERS[S.career].ranks[rankIdx()][0];
+const careerPay = base => Math.round(base*(1+rankIdx()*.5)*(1+ib('pay')));
+const once = (k,fn) => ()=>{ if(S.netDay["a_"+k]===S.day) return say("Das hast du heute schon gemacht."); if(fn()!==false) S.netDay["a_"+k]=S.day; };
+const clampG = () => { S.grade=Math.max(0,Math.min(100,S.grade)); S.pop=Math.max(0,Math.min(100,S.pop)); };
+
+function schoolActions(){
+  const A=[]; const go=(key,label)=>A.push({label,go:true,run:()=>{ showScene(key); say(`Du bist jetzt: ${SCENES[key].name}.`); }});
+  const wk=isWeekend(), gr=S.grounded===S.day, ex=EXAM_DAYS.includes(S.day)&&!S.exams[S.day];
+  if(sceneKey==="elternhaus"){
+    A.push({label:"Schlafen", sub:"neuer Tag", run:sleep});
+    A.push({label:"Hausaufgaben", sub:"-15 Energie, Noten +3, einmal pro Tag", run:once("hw",()=>{ if(!need(15)) return false; S.energy-=15; S.grade+=3+(S.clique==="nerd"?1:0); S.hw++; clampG(); say("Du erledigst deine Hausaufgaben. Noten +3."); })});
+    A.push({label:"Eltern um Geld bitten", sub:"einmal pro Tag", run:once("mom",()=>{ if(S.absent>0||S.grade<50){ say("Deine Eltern sagen: „Erst die Schule in Ordnung bringen.“"); return; } S.money+=30; say("Deine Eltern stecken dir 30 $ zu."); })});
+  }
+  if(sceneKey==="highschool"){
+    A.push({label:"Unterricht besuchen", sub:"-20 Energie, Mo bis Fr", run:once("att",()=>{ if(wk){ say("Am Wochenende ist keine Schule."); return false; } if(!need(20)) return false; S.energy-=20; S.netDay.att=S.day; S.attended++; S.grade+=2+(S.clique==="nerd"?1:0); clampG(); say("Du sitzt den Unterricht ab und passt auf. Noten +2."); })});
+    if(ex) A.push({label:"📝 Prüfung schreiben", sub:`Tag ${S.day}`, run:examStory});
+    A.push({label:"Mittagspause", sub:"Clique, Leute, Beliebtheit", run:once("lunch",()=>{ if(wk){ say("Am Wochenende ist die Schule leer."); return false; }
+      if(!S.clique){ story({title:"Mittagspause", text:"In der Cafeteria sitzen die Cliquen an ihren Tischen. Zu wem setzt du dich?", choices:[
+        {label:"Die Sportler", run:()=>{ S.clique="sport"; S.pop+=4; clampG(); S.log="Du sitzt bei den Sportlern. Beliebtheit +4."; }},
+        {label:"Die Streber", run:()=>{ S.clique="nerd"; S.grade+=5; clampG(); S.log="Du sitzt bei den Strebern. Noten +5, und sie helfen dir beim Lernen."; }},
+        {label:"Das Partyvolk", run:()=>{ S.clique="party"; S.pop+=6; S.grade-=2; clampG(); S.log="Du sitzt beim Partyvolk. Beliebtheit +6, Noten -2."; }},
+        {label:"Die Kreativen", run:()=>{ S.clique="art"; S.skill+=3; S.followers+=50; S.log="Du sitzt bei den Kreativen. Skill +3, Follower +50."; }}]}); return; }
+      S.pop+=2; if(chance(.4)) S.contacts++; clampG(); say("Gutes Gespräch in der Mittagspause. Beliebtheit +2."); })});
+    A.push({label:"Nachhilfe", sub:"-20 $, -15 Energie, Noten +4", run:once("tut",()=>{ if(wk){ say("Nachhilfe gibt es nur unter der Woche."); return false; } if(!need(15)||!pay(20)) return false; S.energy-=15; S.grade+=4; clampG(); say("Die Nachhilfe bringt dich weiter. Noten +4."); })});
+    A.push({label:"Streich spielen", sub:"-10 Energie, riskant", run:once("prank",()=>{ if(wk){ say("Am Wochenende bringt ein Streich nichts."); return false; } if(!need(10)) return false; S.energy-=10;
+      if(chance(.55)){ S.pop+=4; clampG(); say("Der Streich ist legendär. Beliebtheit +4."); } else { S.grade-=3; S.energy=Math.max(0,S.energy-15); S.pop+=1; clampG(); say("Erwischt: Nachsitzen. Noten -3, Energie -15."); } })});
+  }
+  if(sceneKey==="diner") A.push({label:"Mit Freunden essen", sub:"-15 $, Energie +10", run:once("eat",()=>{ if(!pay(15)) return false; S.energy=Math.min(100,S.energy+10); S.pop+=1; clampG(); say("Burger und Gelächter. Energie +10, Beliebtheit +1."); })});
+  if(sceneKey==="gym") A.push({label:"Team-Training", sub:"-25 Energie, Fitness +1", run:once("team",()=>{ if(!need(25)) return false; S.energy-=25; S.gymLvl=Math.min(10,(S.gymLvl||0)+(S.clique==="sport"?2:1)); S.pop+=1; clampG(); say("Hartes Training mit dem Team. Fitness steigt, Beliebtheit +1."); })});
+  if(sceneKey==="strand"){
+    A.push({label:"Am Strand entspannen", sub:"einmal pro Tag", run:once("beach",()=>{ S.energy=Math.min(100,S.energy+25); S.stress=Math.max(0,(S.stress||0)-20); say("Sonne, Wellen, Ruhe. Energie +25, Stress -20."); })});
+    A.push({label:"Strand-Fotos machen", sub:"-10 Energie", run:()=>{ if(!need(10))return; S.energy-=10; const f=15+Math.round(Math.random()*30); S.followers+=f; S.pop+=1; clampG(); say(`Tolle Bilder. Follower +${f}.`); }});
+  }
+  if(sceneKey==="party"){
+    if(!wk) A.push({label:"Party (läuft nur am Wochenende)", sub:"Sa und So", run:()=>say("Unter der Woche ist hier nichts los. Komm am Wochenende wieder.")});
+    else {
+      A.push({label:"Mit Leuten quatschen", sub:"-5 Energie", run:()=>{ if(!need(5))return; S.energy-=5; S.pop+=2+(S.clique==="party"?1:0); if(chance(.4)) S.contacts++; if(!S.flags.crush && chance(.3)){ S.flags.crush=pickR(["Mia","Nina","Zoe","Lena"]); say(`Du lernst ${S.flags.crush} kennen, ihr versteht euch gut. Beliebtheit +2.`); } else say("Nette Gespräche. Beliebtheit +2."); clampG(); }});
+      A.push({label:"Trinken", sub:"-20 $, riskant", run:()=>{ if(!pay(20))return; S.drunk++; S.pop+=3; clampG();
+        if(S.drunk>=3){ S.pop-=6; S.energy=Math.max(0,S.energy-25); clampG(); say("Filmriss. Du wachst peinlich berührt auf. Beliebtheit -6, Energie -25."); }
+        else if(chance(.18)){ policeRaid(); }
+        else say(`Du trinkst (${S.drunk}). Beliebtheit +3. Morgen hast du einen Kater.`); }});
+      if(!S.flags.dealer && (S.clique==="party"||S.pop>=25)) A.push({label:"Dealer ansprechen", sub:"riskant", run:dealerTalk});
+    }
+  }
+  /* Orte */
+  const pl=[["elternhaus","Elternhaus"],["highschool","Highschool"],["diner","Diner"],["gym","Sporthalle"],["strand","Strand"],["party","Party"]];
+  for(const [k,l] of pl) if(k!==sceneKey){ if(gr && k!=="highschool" && k!=="elternhaus"){ continue; } go(k,"➜ "+l); }
+  if(gr && sceneKey!=="apartment") A.push({label:"Hausarrest heute", sub:"nur Schule und Zuhause", run:()=>say("Du hast Hausarrest: nur Schule und Zuhause.")});
+  { const ma=miniAction(); if(ma) A.push(ma); }
+  return A;
+}
+function examStory(){
+  story({title:`Prüfung (Tag ${S.day})`, text:`Die Prüfung liegt vor dir. Deine Noten stehen bei ${S.grade} %. Wie gehst du vor?`, choices:[
+    {label:"Ehrlich schreiben", run:()=>{ S.exams[S.day]=true; const d=Math.round(-3+Math.random()*12+Math.min(6,S.hw*.5)); S.grade+=d; S.hw=0; clampG(); S.log=d>=0?`Gut gelaufen. Noten +${d}.`:`Schwierig. Noten ${d}.`; }},
+    {label:"Spicken (riskant)", run:()=>{ S.exams[S.day]=true; if(chance(.55)){ S.grade+=8; S.log="Der Spickzettel bleibt unentdeckt. Noten +8."; } else { S.grade-=15; S.pop-=3; S.grounded=S.day+1; S.log="Erwischt! Noten -15, Beliebtheit -3, morgen Hausarrest."; } clampG(); }}]});
+}
+function policeRaid(){
+  story({title:"Polizei!", text:"Blaulicht vor dem Haus: Jemand hat die Party gemeldet. Alle rennen durcheinander.", choices:[
+    {label:"Hinten rausrennen", run:()=>{ if(chance(.6)){ S.pop+=3; S.log="Du entkommst, und alle reden darüber. Beliebtheit +3."; } else { S.grounded=S.day+1; S.grade-=4; S.log="Du wirst erwischt und deine Eltern abgeholt. Noten -4, Hausarrest morgen."; } clampG(); }},
+    {label:"Ruhig stehen bleiben", run:()=>{ S.pop-=2; S.log="Die Polizei schickt alle heim. Beliebtheit -2, aber kein Ärger zu Hause."; clampG(); }}]});
+}
+const SCH_EVENTS=[
+  {t:{title:"Pop-Quiz", text:"Die Lehrerin verkündet ein unangekündigtes Quiz.", choices:[{label:"Locker bleiben", run:()=>{ S.grade+=chance(.5)?3:-3; clampG(); S.log="Das Quiz ist durchwachsen."; }},{label:"Mit Gelerntem punkten", run:()=>{ S.grade+=S.hw>0?5:1; clampG(); S.log=S.hw>0?"Dein Fleiß zahlt sich aus. Noten +5.":"Du hattest nicht viel gelernt. Noten +1."; }}]}},
+  {t:{title:"Streit auf dem Flur", text:"Zwei Mitschüler streiten laut. Alle schauen zu.", choices:[{label:"Dazwischengehen", run:()=>{ S.pop+=chance(.6)?4:-3; clampG(); S.log="Du hast eingegriffen."; }},{label:"Wegschauen", run:()=>{ S.log="Du gehst weiter."; }}]}},
+  {t:{title:"Spickzettel", text:"Ein Mitschüler bietet dir für 30 $ die Lösungen der nächsten Klausur an.", choices:[{label:"Kaufen (30 $)", need:30, run:()=>{ S.money-=30; if(chance(.5)){ S.grade+=6; S.log="Die Lösungen stimmen. Noten +6."; } else { S.grade-=6; S.log="Die Lösungen waren falsch. Noten -6."; } clampG(); }},{label:"Ablehnen", run:()=>{ S.log="Du lehnst ab."; }}]}},
+  {t:{title:"Beratungslehrer", text:"Der Beratungslehrer fragt dich nach deinen Plänen nach dem Abschluss.", choices:[{label:"Ich will in die Filmbranche", run:()=>{ S.skill+=1; S.log="Er gibt dir ein paar Tipps."; }},{label:"Ich habe keine Ahnung", run:()=>{ S.log="Er rät dir, die Noten oben zu halten."; }}]}},
+  {t:{title:"Nachbars Hund", text:"Du findest den entlaufenen Hund deines Nachbarn.", choices:[{label:"Zurückbringen", run:()=>{ S.money+=20; S.pop+=1; S.log="Der Nachbar gibt dir 20 $."; }},{label:"Ignorieren", run:()=>{ S.log="Du lässt es."; }}]}},
+];
+function promEvent(){
+  const c=S.flags.crush;
+  const ch=[]; if(c) ch.push({label:`Mit ${c} gehen`, run:()=>{ S.prom=true; S.pop+=8; clampG(); S.log=`Ein unvergesslicher Abend mit ${c}. Beliebtheit +8.`; }});
+  ch.push({label:"Mit Freunden gehen", run:()=>{ S.prom=true; S.pop+=4; clampG(); S.log="Ihr tanzt zusammen. Beliebtheit +4."; }},{label:"Allein gehen", run:()=>{ S.prom=true; S.pop+=2; clampG(); S.log="Du gehst allein und hast trotzdem Spaß. Beliebtheit +2."; }});
+  story({title:"Der Abschlussball", text:"Heute Abend ist der Ball. Die Halle ist geschmückt, die Musik laut, alle sind aufgeregt.", choices:ch});
+}
+function sleepSchool(){
+  let msg="";
+  if(!isWeekend() && S.netDay.att!==S.day){ S.absent++; S.grade-=4; S.pop-=1; S.grounded=S.day+1; msg+=`Du hast die Schule geschwänzt (${S.absent}x): Noten -4, morgen Hausarrest. `; }
+  if(EXAM_DAYS.includes(S.day)&&!S.exams[S.day]){ S.exams[S.day]="miss"; S.grade-=12; msg+="Die Prüfung hast du verpasst: Noten -12. "; }
+  S.day++; S.tasks=null;
+  S.energy=Math.max(30,100-(S.drunk>0?25:0)-Math.round(S.sucht/3)); if(S.drunk>0) msg+="Kater: Energie -25. "; S.drunk=0;
+  S.stress=Math.max(0,(S.stress||0)-25-ib('str'));
+  if(S.sucht>0){ const g=Math.ceil(S.sucht/20); S.grade-=g; msg+=`Dein Konsum drückt deine Noten (-${g}). `; }
+  msg+=drugNight(); clampG();
+  if(S.absent>=6) return end("Schulverweis", `Nach ${S.absent} Fehltagen wirft dich die Schule raus. Ohne Abschluss gibt es kein Erwachsenenleben. Versuch es noch einmal.`);
+  if((S.day-1)%7===0){ S.money+=60; msg+="Taschengeld: +60 $. "; }
+  socNight();
+  if(S.day>SCHOOL_DAYS){ S.log=msg; return graduation(msg); }
+  msg+=`Heute ist ${wdName()}${isWeekend()?" (Wochenende)":""}.`;
+  say(msg);
+  if(S.day===PROM_DAY && !S.prom) promEvent();
+  else if(!isWeekend() && chance(.35)) story(pickR(SCH_EVENTS).t);
+}
+function graduation(msg){
+  if(S.grade<50) return end("Kein Abschluss", `Mit Noten von ${S.grade} % bestehst du das Halbjahr nicht. Ohne Abschluss kein Erwachsenenleben. Versuch es noch einmal und lerne mehr.`);
+  story({title:"Abschlussfeier", text:`Du hast es geschafft: Abschluss mit ${S.grade} %, Beliebtheit ${S.pop}. Deine Eltern sind stolz. „Du bist jetzt erwachsen“, sagt dein Vater. „Eigene Wohnung, eigener Job. Was willst du werden?“`, choices:[
+    {label:"🎬 Film & Hollywood", run:()=>startAdult("film")},
+    {label:"🎤 Influencer & Musik", run:()=>startAdult("influ")},
+    {label:"🍽️ Gastro & Business", run:()=>startAdult("gastro")},
+    {label:"🏈 Sport", run:()=>startAdult("sport")},
+    {label:"🚔 Polizei", run:()=>startAdult("cop")},
+    {label:"🕶️ Unterwelt", run:()=>startAdult("crime")}]});
+}
+function startAdult(c){
+  S.phase="adult"; S.career=c; S.money+=500; S.fame=c==="film"?Math.floor(S.pop/10):0; S.followers+=S.pop*10; S.home=0; S.xp=0; S.heat=0; S.grounded=0; S.energy=100; S.stress=0; S.chap=1;
+  S.ck=c==="film"?"ankunft":"k1"; showScene("apartment");
+  logS("Abschluss geschafft: "+(CAREERS[c]?CAREERS[c].name:"Film & Hollywood"));
+  const intro = c==="film" ? "Du ziehst in ein winziges Apartment in Hollywood (200 $ Miete pro Woche). Fang klein an: Online-Aufträge in der CastingApp, dazu ein Nebenjob im Diner. Dein Ziel ist die Filmbranche." : CAREERS[c].intro+" Miete: 200 $ pro Woche.";
+  S.log="Neues Leben: du bist erwachsen. "+intro;
+  story(chapterCard(intro));
+}
+/* ----- Karriere (nicht Film) ----- */
+function careerActions(){
+  const all=actionsFilm();
+  const bad=/Casting|drehen|Auftrag|Produktion gründen|Hollywood verlassen|Schauspiel|Monolog|Text lernen|Gäste beobachten|Gastvorlesung|Mappe|Drinks ausgeben|Skript|Fanpost/i;
+  const A=all.filter(a=>!a.go && !bad.test(a.label));
+  const go=(key,label)=>A.push({label,go:true,run:()=>{ showScene(key); say(`Du bist jetzt: ${SCENES[key].name}.`); }});
+  const c=CAREERS[S.career], lim=(k,n)=>{ const d=S.netDay["c_"+k+"d"]===S.day?(S.netDay["c_"+k]||0):0; if(d>=n){ say("Das hast du heute schon genug gemacht."); return false; } S.netDay["c_"+k+"d"]=S.day; S.netDay["c_"+k]=d+1; return true; };
+  const gain=(xp,txt)=>{ S.xp+=xp; say(`${txt} Punkte +${xp}.`); };
+  if(sceneKey===c.loc){
+    if(S.career==="influ"){
+      A.push({label:"Content drehen", sub:"-15 Energie, 2x pro Tag", run:()=>{ if(!need(15)||!lim("cont",2))return; S.energy-=15; const f=60+rankIdx()*40; S.followers+=f; S.money+=careerPay(20); gain(4,`Dein Video läuft gut (Follower +${f}).`); }});
+      A.push({label:"Song aufnehmen", sub:"-25 Energie, -40 $", run:()=>{ if(!need(25)||!lim("song",2)||!pay(40))return; S.energy-=25; if(chance(.25)){ S.followers+=300; gain(15,"Dein Song geht viral (Follower +300)."); } else gain(8,"Ein solider Track."); }});
+      if(rankIdx()>=2) A.push({label:"Live-Auftritt", sub:"-30 Energie, einmal pro Tag", run:()=>{ if(!need(30)||!lim("live",1))return; S.energy-=30; S.money+=careerPay(250); S.followers+=100; gain(12,"Die Halle tobt."); }});
+    }
+    if(S.career==="gastro"){
+      A.push({label:"Schicht im Restaurant", sub:"-30 Energie", run:()=>{ if(!need(30)||!lim("shift",2))return; S.energy-=30; let m=careerPay(70); if(chance(.2)){ m+=40; } S.money+=m; gain(6,`Harte Schicht, +${m} $.`); }});
+      A.push({label:"Neues Rezept testen", sub:"-20 Energie, -30 $", run:()=>{ if(!need(20)||!lim("rec",1)||!pay(30))return; S.energy-=20; if(chance(.4)){ S.money+=careerPay(80); gain(9,"Das Rezept kommt super an."); } else gain(4,"Fast gelungen."); }});
+      if(rankIdx()>=3) A.push({label:"Gäste-Event ausrichten", sub:"-30 Energie", run:()=>{ if(!need(30)||!lim("evt",1))return; S.energy-=30; S.money+=careerPay(150); gain(10,"Ein voller Saal."); }});
+    }
+    if(S.career==="sport"){
+      A.push({label:"Training", sub:"-25 Energie", run:()=>{ if(!need(25)||!lim("train",2))return; S.energy-=25; S.gymLvl=Math.min(10,(S.gymLvl||0)+1); gain(5,"Hartes Training. Fitness +1."); }});
+      A.push({label:"Spiel / Match", sub:"-35 Energie, riskant", run:()=>{ if(!need(35)||!lim("match",1))return; S.energy-=35; const inj=chance(Math.max(.04,.2-(S.gymLvl||0)*.015)); S.money+=careerPay(120); if(inj){ S.energy=Math.max(0,S.energy-30); gain(5,"Du verletzt dich im Spiel (Energie -30)."); } else gain(10,"Starkes Spiel."); }});
+      if(rankIdx()>=2) A.push({label:"Medientermin", sub:"-15 Energie", run:()=>{ if(!need(15)||!lim("media",1))return; S.energy-=15; S.followers+=120; S.money+=careerPay(60); gain(4,"Interview gegeben."); }});
+    }
+    if(S.career==="cop"){
+      A.push({label:"Streife fahren", sub:"-25 Energie", run:()=>{ if(!need(25)||!lim("patrol",2))return; S.energy-=25; S.money+=careerPay(80); gain(chance(.2)?10:6,"Ruhige Streife."); }});
+      A.push({label:"Fall bearbeiten", sub:"-30 Energie", run:()=>{ if(!need(30)||!lim("case",1))return; S.energy-=30; S.money+=careerPay(100); if(chance(.15)){ S.energy=Math.max(0,S.energy-20); gain(12,"Ein gefährlicher Einsatz (Energie -20)."); } else gain(10,"Fall gelöst."); }});
+      A.push({label:"Weiterbildung", sub:"-20 $, -20 Energie", run:()=>{ if(!need(20)||!lim("edu",1)||!pay(20))return; S.energy-=20; S.skill+=1; gain(4,"Neue Techniken gelernt."); }});
+    }
+    if(S.career==="crime"){
+      const attempt=(label,sub,minRank,en,pay0,pay1,xpg,heatg,base)=>A.push({label,sub,run:()=>{ if(rankIdx()<minRank) return say("Dafür bist du noch zu unbekannt."); if(!need(en)||!lim(label,2))return; S.energy-=en;
+        const ok=chance(base-S.heat*.004+S.skill*.002); S.heat=Math.min(100,S.heat+heatg);
+        if(ok){ const m=Math.round(pay0+Math.random()*(pay1-pay0)); S.money+=m; gain(xpg,`Das lief glatt: +${m} $ (Fahndung ${S.heat} %).`); }
+        else if(chance(.5+S.heat/200)){ const l=Math.round(S.money*.3)+100; S.money=Math.max(0,S.money-l); S.heat=Math.max(0,S.heat-25); S.xp=Math.max(0,S.xp-10); S.energy=Math.max(0,S.energy-30); say(`Festnahme! Kaution und Anwalt kosten ${l} $, Punkte -10.`); }
+        else { say(`Es geht schief, du entkommst knapp (Fahndung ${S.heat} %).`); } }});
+      attempt("Kleiner Diebstahl","-15 Energie, 2x pro Tag",0,15,40,120,4,4,.65);
+      attempt("Einbruch","-25 Energie, ab Rang Einbrecher",2,25,400,1200,10,10,.5);
+      attempt("Raubüberfall","-30 Energie, ab Rang Räuber",3,30,1500,4000,16,18,.4);
+      A.push({label:"Untertauchen", sub:"-50 $, Fahndung -20", run:()=>{ if(!pay(50))return; S.heat=Math.max(0,S.heat-20); S.energy=Math.max(0,S.energy-10); say(`Du hältst dich bedeckt. Fahndung ${S.heat} %.`); }});
+    }
+  }
+  const places=[["apartment","Apartment"],["gym","Fitnessstudio"],["strand","Strand"],["bar","Bar"],["diner","Diner"],["party","Party"]];
+  if(c.loc) places.push([c.loc,SCENES[c.loc].name]);
+  for(const [k,l] of places) if(k!==sceneKey) go(k,"➜ "+l);
+  return A;
+}
+function careerNight(){
+  let m="";
+  if(S.career==="crime"){ S.heat=Math.max(0,S.heat-3); if(S.heat>=100){ end("Lange Haftstrafe", "Die Polizei hat genug Beweise. Dein Weg in der Unterwelt endet vor Gericht."); } }
+  if(S.career==="cop" && chance(.1)){ story({title:"Ein Umschlag", text:"Nach einer Streife legt dir jemand diskret einen Umschlag mit 800 $ hin: „Du hast nichts gesehen.“", choices:[
+    {label:"Annehmen (+800 $)", run:()=>{ S.money+=800; S.bribes++; S.log="Du nimmst das Geld. Gewissensbisse inklusive."; if(S.bribes>=3 && chance(.5)) end("Aus dem Dienst entlassen","Die interne Ermittlung findet die Umschläge. Du verlierst Dienstmarke und Pension."); }},
+    {label:"Ablehnen und melden", run:()=>{ S.xp+=8; S.log="Du meldest den Vorfall. Punkte +8."; }}]}); }
+  return m;
+}
+const careerChapterGoal = i => { const r=CAREERS[S.career].ranks; return `Erreiche den Rang „${r[i][0]}“ (${S.xp}/${r[i][1]} Punkte).`; };
+const careerIdx = key => { const n=CAREERS[S.career].ranks.length; return {k1:1,k2:Math.floor(n/2),k3:n-2,top:n-1}[key]; };
+function actionsFilm(){
   const A = [];
   const go = (key,label) => A.push({label, go:true, run:()=>{ showScene(key); say(`Du bist jetzt: ${SCENES[key].name}.`); }});
   if(sceneKey==="ankunft"){
@@ -460,7 +656,8 @@ function actions(){
 function need(e){ if(S.energy<e){ say("Du bist zu müde. Geh nach Hause und schlaf."); return false; } return true; }
 function pay(m){ if(S.money<m){ say("Dafür hast du nicht genug Geld."); return false; } S.money-=m; return true; }
 function say(t){ S.log=t; render(); save(); checkEnd(); checkChapter(); }
-function sleep(){
+function sleep(){ if(inSchool()) return sleepSchool(); return sleepAdult(); }
+function sleepAdult(){
   S.day++; S.energy=Math.min(100,Math.max(40,100-Math.round(S.sucht/3))+(8*tal('ausdauer')+ib('en'))); S.stress=Math.max(0,(S.stress||0)-25-ib('str')); let msg="Neuer Tag. Du bist ausgeruht.";
   S.tasks=null;
   if((S.day-1)%RENT_EVERY===0){ S.money-=home().rent; msg+=` Miete bezahlt: -${home().rent} $.`; }
@@ -470,10 +667,12 @@ function sleep(){
     if(S.phone.offers.length>n0) msg+=" Neue Nachrichten von deinen Agenten.";
   }
   const lc=15+(S.home||0)*10; S.money-=lc; msg+=` Lebenshaltung: -${lc} $.`;
+  if(S.career!=="film" && S.career!==null) {} 
   if(S.day>1 && S.day%14===1){ const tx=Math.round(Math.max(0,S.money-500)*.10); if(tx>0){ S.money-=tx; msg+=` Steuern: -${tx} $.`; } }
   if(S.day-(S.lastShoot||1)>=6 && S.fame>5 && chance(.5)){ S.fame--; msg+=" Man vergisst dich langsam: Ruhm -1. Dreh mal wieder."; }
   relDecay();
-  { const tgt=Math.round(S.fame*50+(S.home||0)*40); const diff=tgt-S.followers;
+  msg+=careerNight();
+  { const tgt=Math.round((isFilm()?S.fame*50:(S.career==='influ'?S.xp*40:S.xp*6))+(S.home||0)*40); const diff=tgt-S.followers;
     if(diff>0) S.followers+=Math.ceil(diff*.10); else if(diff<0) S.followers+=Math.floor(diff*.06); }
   socNight();
   msg+=drugNight(); msg+=marketNight(); msg+=loanNight();
@@ -498,8 +697,10 @@ const ACH=[
 function checkAch(){
   ACH.forEach(a=>{ if(!S.ach[a.id] && a.ok()){ S.ach[a.id]=true; logS("Erfolg: "+a.name); S.log+=`\n🏅 Erfolg: ${a.name}`; } });
 }
+function actions(){ if(inSchool()) return schoolActions(); if(S.phase==="adult" && S.career && S.career!=="film") return careerActions(); return actionsFilm(); }
 function checkEnd(){
-  if(S.fame>=FAME_GOAL) return end(S.followers>=1500?"Superstar mit Millionen Fans 🏆":"Du bist ein Star! 🏆", endingText()+(S.followers>=1500?`\n\nAuch online gehörst du zu den Größten: ${fmt(S.followers)} Follower feiern dich.`:"")+`\n\n🏅 Erfolge: ${Object.keys(S.ach).length}/${ACH.length}`);
+  if(S.phase==="adult" && S.career && S.career!=="film" && CAREERS[S.career] && S.xp>=CAREERS[S.career].top) return end(CAREERS[S.career].end[0], CAREERS[S.career].end[1]+`\n\nNach ${S.day} Tagen.`);
+  if(isFilm() && S.fame>=FAME_GOAL) return end(S.followers>=1500?"Superstar mit Millionen Fans 🏆":"Du bist ein Star! 🏆", endingText()+(S.followers>=1500?`\n\nAuch online gehörst du zu den Größten: ${fmt(S.followers)} Follower feiern dich.`:"")+`\n\n🏅 Erfolge: ${Object.keys(S.ach).length}/${ACH.length}`);
   checkAch();
   if(S.money<0)   return end("Pleite", `Nach ${S.day} Tagen kannst du die Miete nicht mehr zahlen. Du fliegst zurück nach Hause.`);
   if(S.day>MAX_DAYS) return end("Zeit abgelaufen", `Dein Visum ist abgelaufen. Ruhm: ${S.fame}/${FAME_GOAL}. Beim nächsten Mal klappt's.`);
@@ -509,9 +710,11 @@ function end(t,x){ $("endT").textContent=t; $("endX").textContent=x; $("end").cl
 /* ---------- Anzeige ---------- */
 let openCat=null;
 function render(){
-  $("stats").innerHTML = [["Tag",S.day+"/"+MAX_DAYS],["Geld","$"+S.money],["Energie",S.energy],["Ruhm",S.fame+"/"+FAME_GOAL],...(S.debt>0?[["Schuld","$"+S.debt]]:[]),...(S.sucht>0?[["Sucht",S.sucht+"%"]]:[]),...((S.stress||0)>0?[["Stress",S.stress+"%"]]:[])]
+  $("stats").innerHTML = [["Tag",S.day+(inSchool()?" "+wdName():"")+"/"+(inSchool()?SCHOOL_DAYS:MAX_DAYS)],["Geld","$"+S.money],["Energie",S.energy],...(inSchool()?[["Noten",S.grade+"%"],["Beliebt",S.pop]]:isFilm()?[["Ruhm",S.fame+"/"+FAME_GOAL]]:[["Punkte",S.xp+"/"+CAREERS[S.career].top]]),...(S.career==="crime"?[["Fahndung",S.heat+"%"]]:[]),...(S.debt>0?[["Schuld","$"+S.debt]]:[]),...(S.sucht>0?[["Sucht",S.sucht+"%"]]:[]),...((S.stress||0)>0?[["Stress",S.stress+"%"]]:[])]
     .map(([a,b])=>`<div class="st">${a}<b>${b}</b></div>`).join("");
   let r = RANKS[0][1]; for(const [min,n] of RANKS) if(S.fame>=min) r=n;
+  if(inSchool()) r="Highschool-Schüler"+(S.clique?" ("+{sport:"Sportler",nerd:"Streber",party:"Partyvolk",art:"Kreativer"}[S.clique]+")":""); else if(!isFilm()) r=CAREERS[S.career].name+": "+rankName();
+  SCENES.gym.name=inSchool()?"Sporthalle":"Fitnessstudio";
   $("rank").textContent = `${r}  ·  Skill ${S.skill}  ·  Kontakte ${S.contacts}${S.role?"  ·  Dreh: "+S.role.title:""}${S.active?"  ·  Auftrag: "+S.active.title:""}`;
   $("goal").textContent = `${chTitle()}\n🎯 ${CHAPTERS[S.ck].goal()}${nextRate()?"\n"+nextRate():""}`; $("goal").style.whiteSpace="pre-line";
   const u=S.phone.unread; $("badge").style.display=u?"flex":"none"; $("badge").textContent=u;
@@ -728,9 +931,10 @@ function drugNight(){
 function renderHome(){
   const g=$("phHome"); g.innerHTML="";
   const w=document.createElement("div"); w.className="widget";
-  w.innerHTML=`<b>${fmt(S.money)} $</b><span>Tag ${S.day} · Ruhm ${S.fame} · ${fmt(S.followers||0)} Follower</span><span>${S.role?"Dreh: "+S.role.title:"Kein Dreh geplant"}</span>`;
+  w.innerHTML=`<b>${fmt(S.money)} $</b><span>Tag ${S.day} · ${inSchool()?"Noten "+S.grade+" %":isFilm()?"Ruhm "+S.fame:"Punkte "+S.xp} · ${fmt(S.followers||0)} Follower</span><span>${inSchool()?"Beliebtheit "+S.pop:(isFilm()?(S.role?"Dreh: "+S.role.title:"Kein Dreh geplant"):rankName())}</span>`;
   g.appendChild(w);
-  APPS.filter(a=>!a.show||a.show()).forEach(a=>{
+  const SCHOOL_OK=["story","web","gram","spark","eats","spiele","cal","contacts","help"];
+  APPS.filter(a=>(!a.show||a.show()) && (inSchool()?SCHOOL_OK.includes(a.id):(isFilm()||!["jobs","agent","comp"].includes(a.id)))).forEach(a=>{
     const b=document.createElement("button"); b.className="app";
     const n=a.badge?a.badge():0;
     b.innerHTML=`<span class="ico" style="background:${a.c}">${a.ico}${n?`<i>${n}</i>`:""}</span>${a.name}`;
@@ -890,7 +1094,7 @@ function renderWeb(){
   box.appendChild(bar);
   if(!webPage){
     const g=document.createElement("div"); g.className="tiles";
-    Object.keys(WEB).forEach(k=>{
+    Object.keys(WEB).filter(k=>!(inSchool()&&["home","jobs"].includes(k))).forEach(k=>{
       const t=document.createElement("button"); t.className="tile";
       t.innerHTML=`<span>${WEB[k].ico}</span><b>${WEB[k].name}</b><small>${WEB[k].sub}</small>`;
       t.onclick=()=>{ webPage=k; renderWeb(); }; g.appendChild(t);
@@ -1101,6 +1305,8 @@ const MG={
 const MINI={
   apartment:{label:"🎮 Text auswendig lernen", en:15, run:d=>MG.seq("Text auswendig lernen","Merke dir die Reihenfolge.",["📖","✍️","🎭","🎬"],5,d), win:sc=>{ const k=sc>=.8?2:sc>=.5?1:0; S.skill+=k; return `Skill +${k}.`; }},
   schule:   {label:"🎮 Fehler im Skript finden", en:10, run:d=>MG.odd("Fehler im Skript","Finde das andere Symbol, 5 Runden.",[["📄","📃"],["✏️","🖊️"],["🎭","😐"]],5,d), win:sc=>{ const k=sc>=.8?2:sc>=.4?1:0; S.skill+=k; return `Skill +${k}.`; }},
+  elternhaus:{label:"🎮 Vokabeln lernen", en:10, run:d=>MG.seq("Vokabeln lernen","Merke dir die Reihenfolge.",["📖","✍️","🧮","🔬"],5,d), win:sc=>{ const k=sc>=.8?3:sc>=.5?1:0; S.grade=Math.min(100,S.grade+k); return `Noten +${k}.`; }},
+  highschool:{label:"🎮 Fehler im Test finden", en:10, run:d=>MG.odd("Fehler im Test","Finde das andere Symbol, 5 Runden.",[["📄","📃"],["✏️","🖊️"],["➕","➖"]],5,d), win:sc=>{ const k=sc>=.8?3:sc>=.4?1:0; S.grade=Math.min(100,S.grade+k); return `Noten +${k}.`; }},
   diner:    {label:"🎮 Tablett balancieren", en:10, run:d=>MG.timing("Tablett balancieren","Stoppe den Balken in der grünen Zone.",3,d), win:sc=>{ const m=Math.round(20+sc*90); S.money+=m; return `Trinkgeld +${m} $.`; }},
   casting:  {label:"🎮 Als Erster aufgerufen werden", en:10, run:d=>MG.react("Reaktion","Tippe, sobald es grün wird. 3 Runden.",3,d), win:sc=>{ if(sc>=.6){ S.contacts++; return "Die Assistentin merkt sich dich. Kontakte +1."; } return "Heute ohne Wirkung."; }},
   party:    {label:"🎮 Tanzwettbewerb", en:15, run:d=>MG.timing("Tanzwettbewerb","Triff den Takt: Stoppe in der grünen Zone.",4,d), win:sc=>{ const f=Math.round(sc*80); S.followers+=f; if(sc>=.8) S.fame+=1; return `Follower +${f}${sc>=.8?", Ruhm +1":""}.`; }},
@@ -1108,7 +1314,7 @@ const MINI={
   strand:   {label:"🎮 Muscheln finden", en:5, run:d=>MG.odd("Muscheln finden","Finde die andere Muschel, 5 Runden.",[["🐚","🦪"],["🌊","💧"],["🌴","🌵"]],5,d), win:sc=>{ const m=Math.round(sc*60); S.money+=m; S.stress=Math.max(0,S.stress-10); return `Du verkaufst Funde für ${m} $. Stress -10.`; }},
   bar:      {label:"🎮 Cocktail mixen", en:10, run:d=>MG.seq("Cocktail mixen","Merke dir die Zutaten.",["🍋","🍓","🍸","🧊"],6,d), win:sc=>{ const m=Math.round(30+sc*120); S.money+=m; return `Trinkgeld +${m} $.`; }},
 };
-const MINI_NAMES={apartment:"Text lernen",schule:"Skript-Fehler",diner:"Tablett",casting:"Reaktion",party:"Tanzen",gym:"Hanteln",strand:"Muscheln",bar:"Cocktail"};
+const MINI_NAMES={elternhaus:"Vokabeln",highschool:"Testfehler",apartment:"Text lernen",schule:"Skript-Fehler",diner:"Tablett",casting:"Reaktion",party:"Tanzen",gym:"Hanteln",strand:"Muscheln",bar:"Cocktail"};
 const miniLeft = key => 2-(S.netDay["mg_"+key+"d"]===S.day?(S.netDay["mg_"+key]||0):0);
 function runMini(key){
   const m=MINI[key]; if(!m) return; const k="mg_"+key, n=2-miniLeft(key);
@@ -1480,6 +1686,15 @@ function finishScene(j){
 const PAYMENTS=[];               /* keine Raten in dieser Story */
 const AGENT="Marla Voss";
 const CHAPTERS={
+  s1:{name:"Neue Highschool", goal:()=>"Besuche den Unterricht (☰ Aktionen, dann „➜ Highschool“ und „Unterricht besuchen“). Wer schwänzt, bekommt Ärger.", done:()=>S.attended>=2},
+  s2:{name:"Deine Clique", goal:()=>"Such dir in der Mittagspause eine Clique (Highschool, „Mittagspause“).", done:()=>!!S.clique},
+  s3:{name:"Die Zwischenprüfung", goal:()=>`Schreibe die Prüfung an Tag 8 (Highschool, „Prüfung schreiben“). Heute ist Tag ${S.day}.`, done:()=>!!S.exams[8]},
+  s4:{name:"Der Abschlussball", goal:()=>"Gehe am Tag 18 zum Abschlussball. Schlafen bringt dich dorthin.", done:()=>!!S.prom},
+  s5:{name:"Der Abschluss", goal:()=>`Halte durch bis Tag ${SCHOOL_DAYS}: Noten über 50 %, nicht zu oft fehlen. Dann beginnt dein Erwachsenenleben.`, done:()=>false},
+  k1:{name:"Berufseinstieg", goal:()=>careerChapterGoal(careerIdx("k1")), done:()=>S.xp>=CAREERS[S.career].ranks[careerIdx("k1")][1]},
+  k2:{name:"Der Aufstieg", goal:()=>careerChapterGoal(careerIdx("k2")), done:()=>S.xp>=CAREERS[S.career].ranks[careerIdx("k2")][1]},
+  k3:{name:"Der Karrieresprung", goal:()=>careerChapterGoal(careerIdx("k3")), done:()=>S.xp>=CAREERS[S.career].ranks[careerIdx("k3")][1]},
+  top:{name:"Die Spitze", goal:()=>careerChapterGoal(careerIdx("top")), done:()=>false},
   ankunft:  {name:"Ankunft", goal:()=>"Schließe deinen ersten Auftrag in der CastingApp ab (Handy). Fehlt dir Geld, hilft der Nebenjob im Diner.", done:()=>S.jobsDone>=1},
   party:    {name:"Die Party", goal:()=>"Geh auf die Party (☰ Aktionen, dann „➜ Party“) und nutze dort „Networken“.", done:()=>!!S.flags.agent},
   kleine:   {name:"Kleine Castings", goal:()=>"Schließe 3 weitere Aufträge ab und erreiche 15 Ruhm.", done:()=>S.jobsDone>=4&&S.fame>=15},
@@ -1515,18 +1730,17 @@ function nextStory(){
 }
 function chapterCard(intro){ return {title:chTitle(), text:(intro?intro+"\n\n":"")+"🎯 Ziel: "+CHAPTERS[S.ck].goal()}; }
 function showIntro(){
-  story({title:"Hinweis ab 18", text:"Dieses Spiel erzählt eine Karriere-Geschichte in der Erwachsenenunterhaltung, mit Humor und Drama und ohne explizite Darstellungen.\n\nBist du 18 oder älter?", choices:[
+  story({title:"Hinweis ab 18", text:"Dieses Spiel erzählt ein Leben mit Schule, Partys, Alkohol, Drogen und Erwachsenwerden, mit Humor und Drama und ohne explizite Darstellungen. Alle Figuren sind volljährig.\n\nBist du 18 oder älter?", choices:[
     {label:"Ja, ich bin 18 oder älter", run:()=>{ S.age18=true; }},
     {label:"Nein", run:()=>{ storyQ.unshift({title:"Schade", text:"Dieses Spiel ist erst ab 18.", choices:[]}); storyQ.length=1; }}]});
-  story({title:"Willkommen in Hollywood", text:"Wie heißt du?", input:true, choices:[{label:"Weiter", run:v=>{ S.name=(v||"").trim().slice(0,14)||"Neuling"; S.introDone=true; logS("Ankunft in Los Angeles"); }}]});
-  story({title:"Der Plan", text:()=>`Ein Flug, ein Koffer, ein Plan. Zu Hause haben alle über ${S.name} gelacht: In Hollywood will er ein Star der Erwachsenenfilm-Branche werden.\n\nDu kennst niemanden. Keine Kontakte, keine Agentur, nur 450 Dollar und den Mut, es zu versuchen.`});
-  story({title:"Der Anfang", text:"Die Branche ist hart, aber sie belohnt Profis. Fang klein an: Online-Aufträge in der CastingApp auf deinem Handy, dazu ein Nebenjob im Diner für die Miete (200 $ pro Woche).\n\nWenn du fleißig bist, wird irgendwann jemand aufmerksam."});
+  story({title:"Lincoln High", text:"Wie heißt du?", input:true, choices:[{label:"Weiter", run:v=>{ S.name=(v||"").trim().slice(0,14)||"Neuling"; S.introDone=true; logS("Letztes Halbjahr an der Lincoln High"); }}]});
+  story({title:"Der Plan", text:()=>`Letztes Halbjahr an der Lincoln High in Los Angeles. ${S.name}, du bist 18, und dein Abschluss entscheidet alles: Ohne ihn keine eigene Wohnung, kein Job, kein Erwachsenenleben.\n\nMo bis Fr ist Schule, am Wochenende sind Partys. Pass auf deine Noten auf (über 50 %), schwänze nicht zu oft, und such dir deine Clique.`, choices:[{label:"Los geht's"}]});
   story(chapterCard());
 }
-function nextKey(k){ return {ankunft:"party", party:"kleine", kleine:"rivalin", rivalin:"angebot", angebot:"aufstieg", aufstieg:"weltruhm", weltruhm:"gala"}[k]; }
+function nextKey(k){ return {s1:"s2", s2:"s3", s3:"s4", s4:"s5", k1:"k2", k2:"k3", k3:"top", ankunft:"party", party:"kleine", kleine:"rivalin", rivalin:"angebot", angebot:"aufstieg", aufstieg:"weltruhm", weltruhm:"gala"}[k]; }
 function checkChapter(){
   if(!S.introDone || $("end").classList.contains("show")) return;
-  while(S.ck!=="gala" && CHAPTERS[S.ck].done()){
+  while(!["gala","top","s5"].includes(S.ck) && CHAPTERS[S.ck].done()){
     const c=S.ck; S.ck=nextKey(c); S.chap++; logS(CHAPTERS[c].name+" geschafft"); chapterStart(S.ck);
   }
 }
@@ -1537,6 +1751,11 @@ function agentMeeting(){
     {label:"Ich will klare Regeln und faire Bedingungen", run:()=>{ S.flags.agent=true; S.flags.rules=true; S.contacts+=1; S.skill+=1; logS(`${AGENT} respektiert, dass du auf Regeln bestehst`); makeOffer(true); }}]});
 }
 function chapterStart(k){
+  if(k==="s2") story(chapterCard("Die ersten Tage sind geschafft. In der Mittagspause entscheidet sich, wer du an dieser Schule bist."));
+  if(k==="s3") story(chapterCard("Die Zwischenprüfung steht an. Die Lehrer reden von nichts anderem."));
+  if(k==="s4") story(chapterCard("Die Prüfung ist vorbei. Alle sprechen vom Abschlussball."));
+  if(k==="s5") story(chapterCard("Die Zeit rast. Bald entscheidet sich, ob du den Abschluss schaffst und erwachsen wirst."));
+  if(k==="k2"||k==="k3"||k==="top") story(chapterCard("Du hast dich nach oben gearbeitet. Die nächste Stufe wartet."));
   if(k==="party") story(chapterCard("Dein erster Auftrag war mies bezahlt, aber ein Kollege vom Set, Jonas, lädt dich zu einer Party ein: „Da trifft man Leute, die einem Türen öffnen.“"));
   if(k==="kleine") story(chapterCard(`${AGENT} schreibt dir noch am selben Abend. Ab jetzt hast du jemanden, der Türen öffnet, aber noch keinen Namen. Fang klein an: Aufträge über ${AGENT} und die CastingApp, beide schlecht bezahlt. Du musst dich hocharbeiten.`));
   if(k==="rivalin"){
@@ -1604,12 +1823,12 @@ $("restartBtn").onclick=()=>{
   if(!confirm("Wirklich neu starten? Dein ganzer Fortschritt geht verloren.")) return;
   S=fresh(); try{ localStorage.removeItem(SK(SLOT)); }catch(e){}
   ["end","phone","play","drawer"].forEach(i=>$(i).classList.remove("show","open"));
-  showScene("ankunft"); render(); save(); storyQ=[]; storyOpen=false; showIntro();
+  showScene("elternhaus"); render(); save(); storyQ=[]; storyOpen=false; showIntro();
 };
 $("slotBtn").onclick=()=>{ $("drawer").classList.remove("open"); openSlots(); };
 $("menuBtn").onclick=()=>$("drawer").classList.toggle("open");
 $("eyeBtn").onclick=()=>$("game").classList.toggle("nohud");
-$("again").onclick = ()=>{ $("end").classList.remove("show"); S=fresh(); showScene("ankunft"); render(); save(); storyQ=[]; storyOpen=false; showIntro(); };
+$("again").onclick = ()=>{ $("end").classList.remove("show"); S=fresh(); showScene("elternhaus"); render(); save(); storyQ=[]; storyOpen=false; showIntro(); };
 
 if(!load()) S = fresh();
 ["gesturestart","gesturechange","dblclick","contextmenu"].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
