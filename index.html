@@ -91,6 +91,13 @@
   #dateChoices button:active { background:#ffe9a8; }
   #dateChoices { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
   #dateChoices button { text-align:left; width:100%; }
+  #dateChoices button.opt { display:flex; align-items:center; gap:12px; padding:8px 20px 8px 8px; border-radius:32px; background:linear-gradient(135deg,rgba(255,255,255,.97),rgba(255,234,170,.95)); color:#14141c; font-weight:600; font-size:15px; border:none; box-shadow:0 6px 18px rgba(0,0,0,.5); animation:optIn .38s both; }
+  #dateChoices button.opt .oi { flex:none; width:42px; height:42px; border-radius:50%; display:grid; place-items:center; font-size:21px; background:linear-gradient(145deg,#ffcf5a,#e0408c); box-shadow:inset 0 0 0 2px rgba(255,255,255,.6); }
+  #dateChoices button.opt:active { transform:scale(.98); }
+  @keyframes optIn { from { opacity:0; transform:translateY(16px) scale(.95); } to { opacity:1; transform:none; } }
+  #dateSpeed { position:absolute; top:calc(12px + env(safe-area-inset-top)); right:12px; z-index:2; display:flex; gap:2px; background:rgba(0,0,0,.5); padding:4px; border-radius:20px; backdrop-filter:blur(6px); }
+  #dateSpeed button { padding:5px 8px; border-radius:14px; font-size:12px; background:transparent; color:#fff; border:none; }
+  #dateSpeed button.on { background:#fff; color:#14141c; font-weight:700; }
   #dateBox { position:relative; padding:14px 14px max(16px,env(safe-area-inset-bottom)); background:linear-gradient(transparent,rgba(0,0,0,.8)); font-size:14px; line-height:1.4; }
   #phHome { display:grid; grid-template-columns:repeat(4,1fr); gap:18px 4px; padding:16px 12px; align-content:start; }
   .app { background:none; border:none; padding:0; display:flex; flex-direction:column; align-items:center; gap:5px; font-size:11px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.6); }
@@ -204,7 +211,7 @@
     </div>
   </div>
   <div id="mg"><div id="mgBox"><h3 id="mgT"></h3><div id="mgA"></div><p id="mgInfo" style="margin:0;font-size:12px;color:var(--mut)"></p><button id="mgX">Abbrechen</button></div></div>
-  <div id="dateView"><video id="dateVid" muted loop playsinline></video><div id="dateBox"><div id="dateTxt"></div><div id="dateChoices"></div><button id="dateSkip" class="pick" style="display:none;margin-top:8px;text-align:center;opacity:.8">⏩ Jetzt entscheiden</button><button id="dateDone" class="go" style="margin-top:10px;width:100%">Fertig</button></div></div>
+  <div id="dateView"><video id="dateVid" muted loop playsinline></video><div id="dateSpeed"></div><div id="dateBox"><div id="dateTxt"></div><div id="dateChoices"></div><button id="dateBack" class="pick" style="display:none;margin-top:8px;text-align:center;opacity:.85">⬅️ Zurück zum Video</button><button id="dateSkip" class="pick" style="display:none;margin-top:8px;text-align:center;opacity:.8">☰ Aktionen</button><button id="dateDone" class="go" style="margin-top:10px;width:100%">Fertig</button></div></div>
   <div id="play">
     <div id="pfall"></div><div id="clips"></div>
     <div class="pbox"><b id="pTitle"></b></div>
@@ -1347,10 +1354,10 @@ const DATE_TREES={
    Alles bleibt jugendfrei-andeutend: Kamera schwenkt weg, Schnitt, Abblende. Alle Beteiligten sind volljährig und freiwillig dabei. */
 const TIERS=["","Newcomer","Bekannt","Beliebt","Superstar"], FEE=[0,80,220,500,1100], TAGE={romantisch:"🌹 romantisch",wild:"🔥 wild",witzig:"😄 witzig",elegant:"🎩 elegant"};
 const PERF=[
-  {id:"kira",n:"Abigail Mac",g:"f",t:1,tag:"romantisch"},{id:"tess",n:"Tess Monday",g:"f",t:1,tag:"witzig"},
-  {id:"ivy",n:"Jada Stevens",g:"f",t:2,tag:"elegant"},{id:"sasha",n:"Sasha Monroe",g:"f",t:2,tag:"wild"},
-  {id:"bianca",n:"Bonnie Rotten",g:"f",t:3,tag:"elegant"},{id:"jolie",n:"Jolie Fox",g:"f",t:3,tag:"witzig"},
-  {id:"nova",n:"Jeniffer White",g:"f",t:4,tag:"romantisch"},
+  {id:"kira",n:"Kira Bell",g:"f",t:1,tag:"romantisch"},{id:"tess",n:"Tess Monday",g:"f",t:1,tag:"witzig"},
+  {id:"ivy",n:"Ivy Laurent",g:"f",t:2,tag:"elegant"},{id:"sasha",n:"Sasha Monroe",g:"f",t:2,tag:"wild"},
+  {id:"bianca",n:"Bianca Rossi",g:"f",t:3,tag:"elegant"},{id:"jolie",n:"Jolie Fox",g:"f",t:3,tag:"witzig"},
+  {id:"nova",n:"Nova Sterling",g:"f",t:4,tag:"romantisch"},
   {id:"jake",n:"Jake Holloway",g:"m",t:1,tag:"witzig"},{id:"milo",n:"Milo Reed",g:"m",t:1,tag:"romantisch"},
   {id:"leo",n:"Leo Marchetti",g:"m",t:2,tag:"elegant"},{id:"dean",n:"Dean Cross",g:"m",t:2,tag:"wild"},
   {id:"rico",n:"Rico Valente",g:"m",t:3,tag:"wild"},{id:"theo",n:"Theo Blackwood",g:"m",t:3,tag:"romantisch"},
@@ -1364,11 +1371,11 @@ const FORMATS=[
 ];
 const ACT={
   gespraech:{l:"🗣️ Die beiden in Ruhe reden lassen (Wünsche und Grenzen klären)",tag:"romantisch",q:1,text:"{f} und {m} reden in Ruhe miteinander, klären Wünsche und Grenzen und wirken entspannt."},
-  tanz:{l:"Ausziehen",tag:"wild",q:0,text:"{f} und {m} tanzen lachend durch den Raum, die Crew klatscht den Takt."},
-  kochen:{l:"Facefuck",tag:"witzig",q:0,text:"{f} und {m} kochen zusammen, necken sich und lachen."},
-  spaziergang:{l:"Löffel",tag:"romantisch",q:0,text:"{f} und {m} stehen auf dem Balkon, der Sonnenuntergang färbt alles golden."},
-  spiel:{l:"Doggy",tag:"witzig",q:0,text:"{f} und {m} spielen gegeneinander, der Wettstreit sorgt für viel Gelächter."},
-  kerzen:{l:"Anal",tag:"elegant",q:0,text:"Kerzenlicht, {f} und {m} kommen sich näher. Die Kamera schwenkt dezent weg, ein Schnitt folgt."},
+  tanz:{l:"💃 Sie sollen zusammen tanzen",tag:"wild",q:0,text:"{f} und {m} tanzen lachend durch den Raum, die Crew klatscht den Takt."},
+  kochen:{l:"🍳 Sie sollen zusammen etwas kochen",tag:"witzig",q:0,text:"{f} und {m} kochen zusammen, necken sich und lachen."},
+  spaziergang:{l:"🌇 Sie sollen auf den Balkon zum Sonnenuntergang",tag:"romantisch",q:0,text:"{f} und {m} stehen auf dem Balkon, der Sonnenuntergang färbt alles golden."},
+  spiel:{l:"🎲 Sie sollen ein Spiel gegeneinander spielen",tag:"witzig",q:0,text:"{f} und {m} spielen gegeneinander, der Wettstreit sorgt für viel Gelächter."},
+  kerzen:{l:"🕯️ Kerzenlicht und mehr Nähe (Kamera schwenkt weg)",tag:"elegant",q:0,text:"Kerzenlicht, {f} und {m} kommen sich näher. Die Kamera schwenkt dezent weg, ein Schnitt folgt."},
 };
 function actOpts(st,n,force){
   const rest=Object.keys(ACT).filter(k=>!st.used.includes(k)&&k!==force).sort(()=>Math.random()-.5);
@@ -1431,6 +1438,9 @@ function renderStars(){
     box.appendChild(c); });
 }
 let dtState=null;
+function applyRate(){ const v=$("dateVid"), r=(S&&S.dtRate)||1; v.defaultPlaybackRate=r; v.playbackRate=r; [...$("dateSpeed").children].forEach(b=>b.classList.toggle("on",+b.dataset.r===r)); }
+(function(){ const box=$("dateSpeed"); [.5,.75,1,1.25,1.5].forEach(r=>{ const b=document.createElement("button"); b.dataset.r=r; b.textContent=(r===1?"1":String(r).replace(".",","))+"×"; b.onclick=()=>{ S.dtRate=r; applyRate(); save(); }; box.appendChild(b); });
+  const v=$("dateVid"); v.addEventListener("loadedmetadata",applyRate); v.addEventListener("play",applyRate); })();
 function playTree(id,name,ctx,T0){
   const T=T0||DATE_TREES[id]; dtState={id,T,name,score:0,ctx:ctx||{},tm:null,used:[],k:T.first||"start"};
   $("dateView").style.background="linear-gradient(160deg,"+dtState.T.col+")"; $("dateView").classList.add("show");
@@ -1439,8 +1449,11 @@ function playTree(id,name,ctx,T0){
 function dtNode(k){
   const st=dtState; if(!st) return; clearTimeout(st.tm); st.k=k; const T=st.T, v=$("dateVid"), fix=t=>t.replace(/\{n\}/g,st.name).replace(/\{f\}/g,(st.ctx.f&&st.ctx.f.n)||"").replace(/\{m\}/g,(st.ctx.m&&st.ctx.m.n)||"");
   $("dateView").classList.remove("dim"); const box=$("dateChoices"); box.innerHTML=""; $("dateSkip").style.display="none"; $("dateDone").style.display="none";
-  v.onerror=()=>{ v.onerror=null; v.removeAttribute("src"); v.load(); };
-  v.src=VIDEO_FOLDER+(T.dir||"dates")+"/"+st.id+"_"+k+".mp4"; v.load(); v.play().catch(()=>{});
+  $("dateBack").style.display="none";
+  const names=[]; if(T.dir==="produktion"&&st.ctx.f) names.push(st.ctx.f.id+"_"+k); names.push(st.id+"_"+k);
+  const vdir=VIDEO_FOLDER+(T.dir||"dates")+"/"; let ci=0;
+  v.onerror=()=>{ ci++; if(ci<names.length){ v.src=vdir+names[ci]+".mp4"; v.load(); v.play().catch(()=>{}); } else { v.onerror=null; v.removeAttribute("src"); v.load(); } };
+  v.src=vdir+names[0]+".mp4"; v.load(); applyRate(); v.play().catch(()=>{});
   if(k==="gut"||k==="schlecht"){
     const ok=k==="gut", fx=(ok?T.good:T.bad)(st.ctx); const res=fix(T[k])+"\n"+fx;
     $("dateTxt").style.whiteSpace="pre-line"; $("dateTxt").textContent=res; logS(res); S.log=res; save(); phStatus(); render();
@@ -1450,9 +1463,10 @@ function dtNode(k){
   }
   let N=T[k]; if(typeof N==="function") N=N(st); $("dateTxt").style.whiteSpace="pre-line"; $("dateTxt").textContent=fix(N[0]);
   const show=()=>{ if(dtState!==st||st.k!==k) return; clearTimeout(st.tm); $("dateView").classList.add("dim"); $("dateSkip").style.display="none"; box.innerHTML="";
-    [...N[1]].sort(()=>Math.random()-.5).forEach(([l,to,sc,tag])=>{ const b=document.createElement("button"); b.className="pick"; b.textContent=fix(l);
+    $("dateBack").style.display=""; $("dateBack").onclick=()=>{ box.innerHTML=""; $("dateView").classList.remove("dim"); $("dateBack").style.display="none"; $("dateSkip").style.display=""; };
+    [...N[1]].sort(()=>Math.random()-.5).forEach(([l,to,sc,tag],i)=>{ const b=document.createElement("button"); b.className="opt"; b.style.animationDelay=(i*80)+"ms"; const lab=fix(l), mm=lab.match(/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*(.*)$/u); b.innerHTML=`<span class="oi">${mm?mm[1]:"🎬"}</span><span>${mm?mm[2]:lab}</span>`;
       b.onclick=()=>{ st.score+=sc; if(T.act&&T.act[to]) st.used.push(to); if(tag&&st.ctx.tags) st.ctx.tags.forEach(x=>{ if(x===tag) st.score+=1; }); if(to==="end"){ const p=T.prob?T.prob(st):clamp(.5+(st.score-1)*.12+S.fame/500+(tal("charme")||0)*.03,.2,.9); dtNode(chance(p)?"gut":"schlecht"); } else dtNode(to); }; box.appendChild(b); }); };
-  $("dateSkip").style.display=""; $("dateSkip").textContent="➡️ Weiter: Entscheidung treffen"; $("dateSkip").onclick=show;
+  $("dateSkip").style.display=""; $("dateSkip").textContent="☰ Aktionen: nächste Entscheidung"; $("dateSkip").onclick=show;
 }
 
 /* ---------- Minispiel-Engine ---------- */
@@ -1525,7 +1539,7 @@ function playDateVideo(text){
   v.onerror=next; next();
   $("dateTxt").textContent=text; $("dateView").classList.add("show");
 }
-$("dateDone").onclick=()=>{ if(dtState){ clearTimeout(dtState.tm); dtState=null; } $("dateChoices").innerHTML=""; $("dateSkip").style.display="none"; $("dateDone").style.display=""; $("dateView").style.background=""; $("dateView").classList.remove("show","dim"); setTimeout(()=>{ checkEnd(); checkChapter(); },0); const v=$("dateVid"); v.onerror=null; v.pause(); v.removeAttribute("src"); render(); renderComp(); };
+$("dateDone").onclick=()=>{ if(dtState){ clearTimeout(dtState.tm); dtState=null; } $("dateChoices").innerHTML=""; $("dateSkip").style.display="none"; $("dateBack").style.display="none"; $("dateDone").style.display=""; $("dateView").style.background=""; $("dateView").classList.remove("show","dim"); setTimeout(()=>{ checkEnd(); checkChapter(); },0); const v=$("dateVid"); v.onerror=null; v.pause(); v.removeAttribute("src"); render(); renderComp(); };
 function renderComp(){
   const box=$("phComp"); box.innerHTML="";
   const info=card("<h4>Begleitservice</h4><p>Du buchst eine Begleitung für einen Anlass (Essen, Event, Ausgehen). Je nach Abend passiert Unterschiedliches, und jedes Mal läuft ein anderes Video.</p>","act"); box.appendChild(info);
