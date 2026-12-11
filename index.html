@@ -93,6 +93,10 @@
   #dateChoices button { text-align:left; width:100%; }
   #dateChoices button.opt { display:flex; align-items:center; gap:12px; padding:8px 20px 8px 8px; border-radius:32px; background:linear-gradient(135deg,rgba(255,255,255,.97),rgba(255,234,170,.95)); color:#14141c; font-weight:600; font-size:15px; border:none; box-shadow:0 6px 18px rgba(0,0,0,.5); animation:optIn .38s both; }
   #dateChoices button.opt .oi { flex:none; width:42px; height:42px; border-radius:50%; display:grid; place-items:center; font-size:21px; background:linear-gradient(145deg,#ffcf5a,#e0408c); box-shadow:inset 0 0 0 2px rgba(255,255,255,.6); }
+  #dateChoices button.opt .ot { flex:1; min-width:0; line-height:1.25; }
+  #dateChoices button.opt .ot b { font-weight:650; display:block; }
+  #dateChoices button.opt .ot small { display:block; font-weight:500; opacity:.6; font-size:12px; margin-top:1px; }
+  #dateTxt { text-shadow:0 1px 8px #000; }
   #dateChoices button.opt:active { transform:scale(.98); }
   @keyframes optIn { from { opacity:0; transform:translateY(16px) scale(.95); } to { opacity:1; transform:none; } }
   #dateSpeed { position:absolute; top:calc(12px + env(safe-area-inset-top)); right:12px; z-index:2; display:flex; gap:2px; background:rgba(0,0,0,.5); padding:4px; border-radius:20px; backdrop-filter:blur(6px); }
@@ -1437,6 +1441,7 @@ function renderStars(){
       c.appendChild(b); }
     box.appendChild(c); });
 }
+const CLIP_MISS=new Set();
 let dtState=null;
 function applyRate(){ const v=$("dateVid"), r=(S&&S.dtRate)||1; v.defaultPlaybackRate=r; v.playbackRate=r; [...$("dateSpeed").children].forEach(b=>b.classList.toggle("on",+b.dataset.r===r)); }
 (function(){ const box=$("dateSpeed"); [.5,.75,1,1.25,1.5].forEach(r=>{ const b=document.createElement("button"); b.dataset.r=r; b.textContent=(r===1?"1":String(r).replace(".",","))+"×"; b.onclick=()=>{ S.dtRate=r; applyRate(); save(); }; box.appendChild(b); });
@@ -1450,9 +1455,14 @@ function dtNode(k){
   const st=dtState; if(!st) return; clearTimeout(st.tm); st.k=k; const T=st.T, v=$("dateVid"), fix=t=>t.replace(/\{n\}/g,st.name).replace(/\{f\}/g,(st.ctx.f&&st.ctx.f.n)||"").replace(/\{m\}/g,(st.ctx.m&&st.ctx.m.n)||"");
   $("dateView").classList.remove("dim"); const box=$("dateChoices"); box.innerHTML=""; $("dateSkip").style.display="none"; $("dateDone").style.display="none";
   $("dateBack").style.display="none";
-  const names=[]; if(T.dir==="produktion"&&st.ctx.f) names.push(st.ctx.f.id+"_"+k); names.push(st.id+"_"+k);
+  const names=[];
+  if(T.dir==="produktion"&&st.ctx.f){ const fid=st.ctx.f.id;
+    if(T.act&&T.act[k]) [1,2,3].sort(()=>Math.random()-.5).forEach(n=>names.push(fid+"_"+st.id+"_"+k+"_"+n));
+    names.push(fid+"_"+st.id+"_"+k); names.push(fid+"_"+k); }
+  names.push(st.id+"_"+k);
+  const todo=names.filter(n=>!CLIP_MISS.has(n)); if(todo.length) { names.length=0; names.push(...todo); } else { names.length=1; }
   const vdir=VIDEO_FOLDER+(T.dir||"dates")+"/"; let ci=0;
-  v.onerror=()=>{ ci++; if(ci<names.length){ v.src=vdir+names[ci]+".mp4"; v.load(); v.play().catch(()=>{}); } else { v.onerror=null; v.removeAttribute("src"); v.load(); } };
+  v.onerror=()=>{ CLIP_MISS.add(names[ci]); ci++; if(ci<names.length){ v.src=vdir+names[ci]+".mp4"; v.load(); v.play().catch(()=>{}); } else { v.onerror=null; v.removeAttribute("src"); v.load(); } };
   v.src=vdir+names[0]+".mp4"; v.load(); applyRate(); v.play().catch(()=>{});
   if(k==="gut"||k==="schlecht"){
     const ok=k==="gut", fx=(ok?T.good:T.bad)(st.ctx); const res=fix(T[k])+"\n"+fx;
@@ -1464,7 +1474,7 @@ function dtNode(k){
   let N=T[k]; if(typeof N==="function") N=N(st); $("dateTxt").style.whiteSpace="pre-line"; $("dateTxt").textContent=fix(N[0]);
   const show=()=>{ if(dtState!==st||st.k!==k) return; clearTimeout(st.tm); $("dateView").classList.add("dim"); $("dateSkip").style.display="none"; box.innerHTML="";
     $("dateBack").style.display=""; $("dateBack").onclick=()=>{ box.innerHTML=""; $("dateView").classList.remove("dim"); $("dateBack").style.display="none"; $("dateSkip").style.display=""; };
-    [...N[1]].sort(()=>Math.random()-.5).forEach(([l,to,sc,tag],i)=>{ const b=document.createElement("button"); b.className="opt"; b.style.animationDelay=(i*80)+"ms"; const lab=fix(l), mm=lab.match(/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*(.*)$/u); b.innerHTML=`<span class="oi">${mm?mm[1]:"🎬"}</span><span>${mm?mm[2]:lab}</span>`;
+    [...N[1]].sort(()=>Math.random()-.5).forEach(([l,to,sc,tag],i)=>{ const b=document.createElement("button"); b.className="opt"; b.style.animationDelay=(i*80)+"ms"; const lab=fix(l), mm=lab.match(/^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s*(.*)$/u); b.innerHTML=`<span class="oi">${mm?mm[1]:"🎬"}</span><span class="ot"><b>${(mm&&mm[2])?mm[2]:lab}</b>${tag&&TAGE[tag]?`<small>${TAGE[tag]}</small>`:""}</span>`;
       b.onclick=()=>{ st.score+=sc; if(T.act&&T.act[to]) st.used.push(to); if(tag&&st.ctx.tags) st.ctx.tags.forEach(x=>{ if(x===tag) st.score+=1; }); if(to==="end"){ const p=T.prob?T.prob(st):clamp(.5+(st.score-1)*.12+S.fame/500+(tal("charme")||0)*.03,.2,.9); dtNode(chance(p)?"gut":"schlecht"); } else dtNode(to); }; box.appendChild(b); }); };
   $("dateSkip").style.display=""; $("dateSkip").textContent="☰ Aktionen: nächste Entscheidung"; $("dateSkip").onclick=show;
 }
